@@ -46,6 +46,9 @@ class _HomeView extends StatelessWidget {
                 const HomeStarted(forceRefresh: true),
               );
             },
+            onCuriosityPressed: () {
+              context.read<HomeBloc>().add(const HomeCuriosityPressed());
+            },
             onTrailPressed: (trailId) {
               context.read<HomeBloc>().add(HomeTrailPressed(trailId));
             },

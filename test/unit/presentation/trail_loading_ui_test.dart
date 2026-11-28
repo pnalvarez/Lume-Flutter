@@ -20,13 +20,14 @@ void main() {
           state: const HomeState(),
           onRetry: () {},
           onTrailPressed: (_) {},
+          onCuriosityPressed: () {},
         ),
       ),
     );
 
     expect(find.byType(HomeLoadingList), findsOneWidget);
-    // Section title + 4 trail cards.
-    expect(find.byType(DisplayAsLoader), findsNWidgets(5));
+    // Curiosity row + section title + 4 trail cards.
+    expect(find.byType(DisplayAsLoader), findsNWidgets(6));
   });
 
   testWidgets('trail detail loading shows 5 submodule shimmers', (
