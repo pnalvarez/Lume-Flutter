@@ -49,28 +49,28 @@ final class HomeTrailCardUi {
   }
 }
 
-/// Home row model for today's curiosity: only the teaser. The title and the
-/// full paragraph are shown exclusively in the curiosity dialog.
+/// Home row model for today's curiosity: only its title, shown as the row
+/// description. The teaser and full paragraph live in the curiosity dialog.
 @immutable
 final class HomeCuriosityUi {
-  const HomeCuriosityUi({required this.id, required this.teaser});
+  const HomeCuriosityUi({required this.id, required this.title});
 
   final String id;
-  final String teaser;
+  final String title;
 
-  /// Null when the curiosity has no teaser: the row has nothing to show.
+  /// Null when the curiosity has no title: the row has nothing to show.
   static HomeCuriosityUi? fromDomain(CuriosityDomain curiosity) {
-    final teaser = curiosity.teaser.trim();
-    if (teaser.isEmpty) return null;
-    return HomeCuriosityUi(id: curiosity.id, teaser: teaser);
+    final title = curiosity.title.trim();
+    if (title.isEmpty) return null;
+    return HomeCuriosityUi(id: curiosity.id, title: title);
   }
 
   @override
   bool operator ==(Object other) =>
-      other is HomeCuriosityUi && other.id == id && other.teaser == teaser;
+      other is HomeCuriosityUi && other.id == id && other.title == title;
 
   @override
-  int get hashCode => Object.hash(id, teaser);
+  int get hashCode => Object.hash(id, title);
 }
 
 @immutable

@@ -670,10 +670,7 @@ Widget trailHomeReady(BuildContext context) {
     state: const HomeState(
       status: HomeStatus.ready,
       greetingName: 'Pedro',
-      curiosity: HomeCuriosityUi(
-        id: 'c1',
-        teaser: 'Em 64 d.C. um grande incêndio consumiu boa parte de Roma.',
-      ),
+      curiosity: HomeCuriosityUi(id: 'c1', title: 'O dia em que Roma parou'),
       trails: [
         HomeTrailCardUi(
           trailId: 1,

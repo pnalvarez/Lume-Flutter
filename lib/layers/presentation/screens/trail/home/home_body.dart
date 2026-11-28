@@ -93,7 +93,8 @@ class HomeBody extends StatelessWidget {
   }
 }
 
-/// Today's curiosity teaser as a tappable [ListItem] row with a chevron.
+/// Today's curiosity as a tappable secondary [ListItem]: lamp icon, fixed
+/// "Curiosidade do dia" title, curiosity title as description, chevron.
 class CuriositySection extends StatelessWidget {
   const CuriositySection({
     super.key,
@@ -107,15 +108,17 @@ class CuriositySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem(
-      trait: ListItemTrait.brand,
+      trait: ListItemTrait.secondary,
       borderRadius: AppRadius.xl,
       showShadow: true,
       isExpanded: true,
       onTap: onPressed,
       padding: EdgeInsets.zero,
-      input: TitleCaptionTrailingInput(
-        title: curiosity.teaser,
-        trailingIcon: Icons.chevron_right_rounded,
+      input: IconTitleDescriptionInput(
+        leadingIcon: Icons.lightbulb_outline_rounded,
+        title: curiosityHomeTitle,
+        description: curiosity.title,
+        descriptionMaxLines: null,
       ),
     );
   }
@@ -139,7 +142,7 @@ class HomeLoadingList extends StatelessWidget {
           child: CuriositySection(
             curiosity: const HomeCuriosityUi(
               id: '',
-              teaser: curiosityHomeLoadingTeaser,
+              title: curiosityHomeLoadingTitle,
             ),
             onPressed: () {},
           ),

@@ -14,11 +14,11 @@ import 'package:lume/layers/presentation/screens/trail/home/home_body.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_event.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_state.dart';
 
-CuriosityDomain _curiosity({String teaser = 'Teaser curto'}) => CuriosityDomain(
+CuriosityDomain _curiosity({String title = 'Título'}) => CuriosityDomain(
   id: 'c1',
-  title: 'Título',
+  title: title,
   content: 'Conteúdo   completo\ncom quebras.',
-  teaser: teaser,
+  teaser: 'Teaser curto',
   opened: false,
 );
 
@@ -58,14 +58,14 @@ HomeBloc _bloc(Future<CuriosityDomain?> Function() curiosity) => HomeBloc(
 
 void main() {
   group('HomeCuriosityUi', () {
-    test('keeps only the trimmed teaser', () {
-      final ui = HomeCuriosityUi.fromDomain(_curiosity(teaser: '  Hook  '))!;
+    test('keeps only the trimmed title', () {
+      final ui = HomeCuriosityUi.fromDomain(_curiosity(title: '  Roma  '))!;
       expect(ui.id, 'c1');
-      expect(ui.teaser, 'Hook');
+      expect(ui.title, 'Roma');
     });
 
-    test('is null when the teaser is blank', () {
-      expect(HomeCuriosityUi.fromDomain(_curiosity(teaser: '  ')), isNull);
+    test('is null when the title is blank', () {
+      expect(HomeCuriosityUi.fromDomain(_curiosity(title: '  ')), isNull);
     });
   });
 
@@ -74,7 +74,7 @@ void main() {
       final bloc = _bloc(() async => _curiosity());
       bloc.add(const HomeStarted());
       await bloc.stream.firstWhere((s) => s.status == HomeStatus.ready);
-      expect(bloc.state.curiosity?.teaser, 'Teaser curto');
+      expect(bloc.state.curiosity?.title, 'Título');
       await bloc.close();
     });
 
@@ -134,11 +134,13 @@ void main() {
         ),
         onTap: () => taps++,
       );
-      expect(find.text('Teaser curto'), findsOneWidget);
-      expect(find.text('Título'), findsNothing);
+      expect(find.text('Curiosidade do dia'), findsOneWidget);
+      expect(find.text('Título'), findsOneWidget);
+      expect(find.byIcon(Icons.lightbulb_outline_rounded), findsOneWidget);
+      expect(find.text('Teaser curto'), findsNothing);
       expect(find.textContaining('Conteúdo'), findsNothing);
       expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
-      await tester.tap(find.text('Teaser curto'));
+      await tester.tap(find.text('Curiosidade do dia'));
       expect(taps, 1);
     });
 
