@@ -14,7 +14,8 @@ abstract interface class IPushDeviceDataSource {
   Future<void> unregister();
 
   /// Ends the sign-out window opened by [unregister] when the sign-out failed
-  /// and the user is still signed in.
+  /// and the user is still signed in. Also emits on [watchTokenRefresh] so the
+  /// device is registered again immediately.
   void cancelSignOut();
 
   Stream<void> watchTokenRefresh();
@@ -53,6 +54,9 @@ final class PushDeviceDataSource implements IPushDeviceDataSource {
   var _signingOut = false;
   String? _signingOutUserId;
   StreamSubscription<void>? _sessionSubscription;
+
+  /// Fires after [cancelSignOut]; merged into [watchTokenRefresh].
+  final _resync = StreamController<void>.broadcast();
 
   @override
   Future<bool> requestPermission() async {
@@ -121,6 +125,9 @@ final class PushDeviceDataSource implements IPushDeviceDataSource {
   void cancelSignOut() {
     _signingOut = false;
     _signingOutUserId = null;
+    // unregister() already deleted the token, and refreshes that fired during
+    // the window were dropped, so ask listeners to register again right away.
+    if (!_resync.isClosed) _resync.add(null);
   }
 
   /// Ends the sign-out window once the session is gone, or once a different
@@ -140,10 +147,34 @@ final class PushDeviceDataSource implements IPushDeviceDataSource {
   Future<void> dispose() async {
     await _sessionSubscription?.cancel();
     _sessionSubscription = null;
+    await _resync.close();
   }
 
   @override
-  Stream<void> watchTokenRefresh() => _push.onTokenRefresh;
+  Stream<void> watchTokenRefresh() {
+    // Token rotations plus the post-cancelSignOut resync request.
+    late StreamController<void> controller;
+    final subscriptions = <StreamSubscription<void>>[];
+    controller = StreamController<void>(
+      onListen: () {
+        for (final source in [_push.onTokenRefresh, _resync.stream]) {
+          subscriptions.add(
+            source.listen(
+              (_) => controller.add(null),
+              onError: controller.addError,
+            ),
+          );
+        }
+      },
+      onCancel: () async {
+        for (final subscription in subscriptions) {
+          await subscription.cancel();
+        }
+        subscriptions.clear();
+      },
+    );
+    return controller.stream;
+  }
 
   @override
   Stream<void> watchNotificationTaps() => _push.onNotificationTap;

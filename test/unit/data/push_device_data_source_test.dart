@@ -218,6 +218,22 @@ void main() {
       expect(lastParams('register_push_device')['p_token'], 'token-2');
     });
 
+    test(
+      'cancelSignOut emits on watchTokenRefresh to trigger a re-sync',
+      () async {
+        final refreshes = <void>[];
+        final sub = sut.watchTokenRefresh().listen(refreshes.add);
+        await sut.register();
+        await sut.unregister();
+
+        sut.cancelSignOut();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(refreshes, hasLength(1));
+        await sub.cancel();
+      },
+    );
+
     test('does not register the token FCM mints right after deleteToken '
         'while signing out', () async {
       await sut.register();
