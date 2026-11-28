@@ -13,10 +13,26 @@ Deno.test("buildMessage uses the teaser as body and carries only the day", () =>
 });
 
 Deno.test("isInvalidTokenError only flags dead tokens", () => {
-  assertEquals(isInvalidTokenError(404, "NOT_FOUND"), true);
-  assertEquals(isInvalidTokenError(400, "UNREGISTERED"), true);
-  assertEquals(isInvalidTokenError(500, "INTERNAL"), false);
-  assertEquals(isInvalidTokenError(429, "QUOTA_EXCEEDED"), false);
+  assertEquals(isInvalidTokenError("UNREGISTERED"), true);
+  assertEquals(isInvalidTokenError("INTERNAL"), false);
+  assertEquals(isInvalidTokenError("QUOTA_EXCEEDED"), false);
+});
+
+Deno.test("isInvalidTokenError ignores a plain NOT_FOUND (wrong project_id)", () => {
+  assertEquals(isInvalidTokenError("NOT_FOUND"), false);
+  assertEquals(isInvalidTokenError(undefined), false);
+});
+
+Deno.test("isInvalidTokenError treats INVALID_ARGUMENT as dead only for the token field", () => {
+  assertEquals(isInvalidTokenError("INVALID_ARGUMENT"), false);
+  assertEquals(
+    isInvalidTokenError("INVALID_ARGUMENT", [{ fieldViolations: [{ field: "message.data" }] }]),
+    false,
+  );
+  assertEquals(
+    isInvalidTokenError("INVALID_ARGUMENT", [{ fieldViolations: [{ field: "message.token" }] }]),
+    true,
+  );
 });
 
 Deno.test("sendAll reports failed and invalid tokens", () => {
@@ -28,17 +44,36 @@ Deno.test("sendAll reports failed and invalid tokens", () => {
         new Response(JSON.stringify({ error: { status: "NOT_FOUND", details: [{ errorCode: "UNREGISTERED" }] } }), { status: 404 }),
       );
     }
+    if (token === "wrong-project") {
+      return Promise.resolve(
+        new Response(JSON.stringify({ error: { status: "NOT_FOUND" } }), { status: 404 }),
+      );
+    }
+    if (token === "malformed") {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            error: {
+              status: "INVALID_ARGUMENT",
+              details: [{ fieldViolations: [{ field: "message.token" }] }],
+            },
+          }),
+          { status: 400 },
+        ),
+      );
+    }
     return Promise.resolve(new Response(JSON.stringify({ error: { status: "INTERNAL" } }), { status: 500 }));
   }) as unknown as typeof fetch;
 
   return sendAll(
-    ["ok", "dead", "flaky"].map((token) => ({ token, title: "t", teaser: "b", day: "d" })),
+    ["ok", "dead", "flaky", "wrong-project", "malformed"].map((token) => ({ token, title: "t", teaser: "b", day: "d" })),
     sa,
     "at",
     fake,
   ).then((r) => {
     assertEquals(r.sent, 1);
-    assertEquals(r.invalidTokens, ["dead"]);
-    assertEquals(r.failed.map((f) => f.token).sort(), ["dead", "flaky"]);
+    // A 404 without UNREGISTERED (wrong project) must NOT be deleted.
+    assertEquals(r.invalidTokens.sort(), ["dead", "malformed"]);
+    assertEquals(r.failed.map((f) => f.token).sort(), ["dead", "flaky", "malformed", "wrong-project"]);
   });
 });

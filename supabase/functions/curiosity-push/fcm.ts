@@ -25,12 +25,32 @@ const FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const BATCH_SIZE = 50;
 
-/** FCM error statuses meaning the registration token is permanently unusable. */
-export function isInvalidTokenError(httpStatus: number, errorStatus: string | undefined): boolean {
+/** One entry of FCM's `error.details[]` (only the fields we read). */
+export interface FcmErrorDetail {
+  errorCode?: string;
+  fieldViolations?: { field?: string }[];
+}
+
+/**
+ * True only when FCM says this registration token is permanently unusable.
+ *
+ * Deliberately ignores the HTTP status: FCM also answers 404 (NOT_FOUND) for a wrong
+ * project_id / misconfigured service account, and trusting it would delete every token.
+ * - `UNREGISTERED` (from `details[].errorCode`) is the only unconditional dead-token signal.
+ * - `INVALID_ARGUMENT` also fires for a bad payload, so it counts only when the
+ *   BadRequest `fieldViolations` point at the token field (`message.token`).
+ */
+export function isInvalidTokenError(
+  errorStatus: string | undefined,
+  details: FcmErrorDetail[] = [],
+): boolean {
   if (errorStatus === "UNREGISTERED") return true;
-  // INVALID_ARGUMENT is also returned for a malformed payload; only a 404 or an explicit
-  // UNREGISTERED is a certain "dead token", so treat the token field complaint narrowly.
-  return httpStatus === 404;
+  if (errorStatus === "INVALID_ARGUMENT") {
+    return details.some((d) =>
+      (d.fieldViolations ?? []).some((v) => v.field === "message.token")
+    );
+  }
+  return false;
 }
 
 export function buildMessage(job: PushJob): Record<string, unknown> {
@@ -127,15 +147,17 @@ export async function sendAll(
           return;
         }
         let errorStatus: string | undefined;
+        let details: FcmErrorDetail[] = [];
         try {
           const body = await res.json();
           errorStatus = body?.error?.status;
           // FCM puts the precise code (e.g. UNREGISTERED) in error.details[].errorCode.
-          const detail = (body?.error?.details ?? []).find((d: { errorCode?: string }) => d.errorCode);
+          details = body?.error?.details ?? [];
+          const detail = details.find((d) => d.errorCode);
           if (detail?.errorCode) errorStatus = detail.errorCode;
         } catch (_) { /* non-JSON error body */ }
         result.failed.push({ token: job.token, status: errorStatus ?? String(res.status) });
-        if (isInvalidTokenError(res.status, errorStatus)) result.invalidTokens.push(job.token);
+        if (isInvalidTokenError(errorStatus, details)) result.invalidTokens.push(job.token);
       } catch (_) {
         result.failed.push({ token: job.token, status: "NETWORK_ERROR" });
       }
