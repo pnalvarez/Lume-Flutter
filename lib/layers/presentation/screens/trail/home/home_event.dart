@@ -20,3 +20,13 @@ final class HomeTrailPressed extends HomeEvent {
 final class HomeNavigationHandled extends HomeEvent {
   const HomeNavigationHandled();
 }
+
+/// The curiosity dialog was closed (button, barrier or back).
+final class HomeCuriosityDialogHandled extends HomeEvent {
+  const HomeCuriosityDialogHandled();
+}
+
+/// The user asked to (re)open today's curiosity.
+final class HomeCuriosityPressed extends HomeEvent {
+  const HomeCuriosityPressed();
+}

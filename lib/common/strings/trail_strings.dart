@@ -12,6 +12,8 @@ const String trailHomeLoadError = 'Não foi possível carregar suas trilhas.';
 const String trailHomeRetry = 'Tentar novamente';
 const String trailHomeSubmodulesLabel = 'submódulos';
 const String trailHomeEmojiFallback = '🎮';
+const String trailHomeCuriosityEyebrow = 'Curiosidade do dia';
+const String trailHomeCuriosityClose = 'Entendi';
 
 /// Invisible sizing copy for [DisplayAsLoader] trail-card skeletons.
 const String trailHomeLoadingTrailTitle = 'Carregando título da trilha';

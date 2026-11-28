@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:lume/layers/domain/helpers/trail_progress_calculator.dart';
+import 'package:lume/layers/domain/models/curiosity/curiosity_domain.dart';
 import 'package:lume/layers/domain/models/game/game_trail_domain.dart';
 
 enum HomeStatus { loading, ready, error }
@@ -56,6 +57,8 @@ final class HomeState {
     this.trails = const [],
     this.errorMessage,
     this.selectedTrailId,
+    this.curiosity,
+    this.pendingCuriosityDialog = false,
   });
 
   final HomeStatus status;
@@ -63,6 +66,17 @@ final class HomeState {
   final List<HomeTrailCardUi> trails;
   final String? errorMessage;
   final int? selectedTrailId;
+
+  /// Today's curiosity, when one is available.
+  final CuriosityDomain? curiosity;
+
+  /// True when the bloc wants the Home page to present the curiosity dialog.
+  /// The page clears it via `HomeCuriosityDialogHandled`.
+  final bool pendingCuriosityDialog;
+
+  /// Whether the page may present the dialog right now.
+  bool get shouldShowCuriosityDialog =>
+      pendingCuriosityDialog && curiosity != null && status == HomeStatus.ready;
 
   HomeState copyWith({
     HomeStatus? status,
@@ -72,6 +86,8 @@ final class HomeState {
     int? selectedTrailId,
     bool clearError = false,
     bool clearSelectedTrail = false,
+    CuriosityDomain? curiosity,
+    bool? pendingCuriosityDialog,
   }) {
     return HomeState(
       status: status ?? this.status,
@@ -81,6 +97,9 @@ final class HomeState {
       selectedTrailId: clearSelectedTrail
           ? null
           : selectedTrailId ?? this.selectedTrailId,
+      curiosity: curiosity ?? this.curiosity,
+      pendingCuriosityDialog:
+          pendingCuriosityDialog ?? this.pendingCuriosityDialog,
     );
   }
 
@@ -91,7 +110,9 @@ final class HomeState {
       other.greetingName == greetingName &&
       listEquals(other.trails, trails) &&
       other.errorMessage == errorMessage &&
-      other.selectedTrailId == selectedTrailId;
+      other.selectedTrailId == selectedTrailId &&
+      other.curiosity == curiosity &&
+      other.pendingCuriosityDialog == pendingCuriosityDialog;
 
   @override
   int get hashCode => Object.hash(
@@ -100,5 +121,7 @@ final class HomeState {
     Object.hashAll(trails),
     errorMessage,
     selectedTrailId,
+    curiosity,
+    pendingCuriosityDialog,
   );
 }
