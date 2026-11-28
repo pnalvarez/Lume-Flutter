@@ -158,6 +158,7 @@ Widget trailHomeError(BuildContext context) {
     ),
     onRetry: _noop,
     onTrailPressed: _noopInt,
+    onCuriosityPressed: _noop,
   );
 }
 
@@ -175,6 +176,7 @@ Widget trailHomeEmpty(BuildContext context) {
     ),
     onRetry: _noop,
     onTrailPressed: _noopInt,
+    onCuriosityPressed: _noop,
   );
 }
 
@@ -718,5 +720,55 @@ Widget connectionsPlaying(BuildContext context) {
       onSubmit: _noop,
       onNext: _noop,
     ),
+  );
+}
+
+@widgetbook.UseCase(
+  path: '[Lume]/[Screens]/Trail Home',
+  name: 'Curiosity long title (full text)',
+  type: HomeBody,
+)
+Widget trailHomeCuriosityLong(BuildContext context) {
+  return HomeBody(
+    state: HomeState(
+      status: HomeStatus.ready,
+      greetingName: 'Pedro',
+      curiosity: HomeCuriosityUi(
+        id: 'c2',
+        title:
+            'A extraordinária e pouco conhecida história da construção da '
+            'Grande Muralha em diferentes dinastias da China antiga',
+      ),
+    ),
+    onRetry: _noop,
+    onTrailPressed: _noopInt,
+    onCuriosityPressed: _noop,
+  );
+}
+
+@widgetbook.UseCase(
+  path: '[Lume]/[Screens]/Trail Home',
+  name: 'Curiosity hidden (none or failed)',
+  type: HomeBody,
+)
+Widget trailHomeCuriosityHidden(BuildContext context) {
+  return HomeBody(
+    state: const HomeState(
+      status: HomeStatus.ready,
+      greetingName: 'Pedro',
+      trails: [
+        HomeTrailCardUi(
+          trailId: 1,
+          title: 'História do Brasil',
+          emoji: '🇧🇷',
+          completedSubmodules: 2,
+          totalSubmodules: 8,
+          progressPercent: 25,
+        ),
+      ],
+    ),
+    onRetry: _noop,
+    onTrailPressed: _noopInt,
+    onCuriosityPressed: _noop,
   );
 }

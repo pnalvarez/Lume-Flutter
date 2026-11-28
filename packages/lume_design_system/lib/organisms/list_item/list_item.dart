@@ -77,6 +77,7 @@ class IconTitleDescriptionInput extends ListItemInput {
     this.description,
     this.showTrailing = true,
     this.leadingIconColor,
+    this.descriptionMaxLines = 2,
   });
 
   final IconData leadingIcon;
@@ -84,6 +85,9 @@ class IconTitleDescriptionInput extends ListItemInput {
   final String? description;
   final bool showTrailing;
   final Color? leadingIconColor;
+
+  /// Max lines of [description]; null shows the full text without ellipsis.
+  final int? descriptionMaxLines;
 
   @override
   Widget buildContent(BuildContext context) {
@@ -118,8 +122,10 @@ class IconTitleDescriptionInput extends ListItemInput {
                 const SizedBox(height: AppSpacings.xs),
                 Text(
                   description!.trim(),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: descriptionMaxLines,
+                  overflow: descriptionMaxLines == null
+                      ? TextOverflow.visible
+                      : TextOverflow.ellipsis,
                   style: typ.body4Light.copyWith(
                     color: traitStyle.bodyTextColor,
                     height: 1.25,
