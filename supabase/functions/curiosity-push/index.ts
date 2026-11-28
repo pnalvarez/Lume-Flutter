@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
   );
 
   // Step 1: make sure every enabled user has today's row, even if the app was never opened.
-  const assigned = await supabase.rpc("assign_due_daily_curiosity_assignments");
+  const assigned = await supabase.rpc("assign_due_daily_curiosities");
   if (assigned.error) return json({ error: assigned.error.message, step: "assign" }, 500);
 
   // Step 2: atomically claim the pushes due now (bumps pushes_sent before anything is sent, so a

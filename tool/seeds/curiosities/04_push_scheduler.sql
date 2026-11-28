@@ -3,7 +3,7 @@
 -- Rollback: 04_push_scheduler.rollback.sql.
 --
 -- Flow, every 15 minutes: pg_cron -> pg_net -> Edge Function `curiosity-push`, which (service role):
---   1. rpc assign_due_daily_curiosity_assignments()  -> today's row for every enabled device's local day
+--   1. rpc assign_due_daily_curiosities()  -> today's row for every enabled device's local day
 --   2. rpc claim_due_curiosity_pushes()    -> atomically claims due pushes (bumps pushes_sent)
 --   3. sends them through FCM, then rpc delete_push_tokens(<invalid tokens>)
 --
@@ -34,7 +34,7 @@ REVOKE ALL ON TABLE public.push_scheduler_config FROM PUBLIC, anon, authenticate
 -- Step 1. Insert today's row (local day of each enabled device) for users that have none yet,
 -- using the same selection as the app-open fallback (assign_daily_curiosity). Running it for
 -- any missing row, not only in the first minutes of the day, also recovers from a missed run.
-CREATE OR REPLACE FUNCTION public.assign_due_daily_curiosity_assignments()
+CREATE OR REPLACE FUNCTION public.assign_due_daily_curiosities()
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -160,10 +160,10 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.assign_due_daily_curiosity_assignments() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.assign_due_daily_curiosities() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.claim_due_curiosity_pushes() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.delete_push_tokens(text[]) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.assign_due_daily_curiosity_assignments() TO service_role;
+GRANT EXECUTE ON FUNCTION public.assign_due_daily_curiosities() TO service_role;
 GRANT EXECUTE ON FUNCTION public.claim_due_curiosity_pushes() TO service_role;
 GRANT EXECUTE ON FUNCTION public.delete_push_tokens(text[]) TO service_role;
 
@@ -207,7 +207,7 @@ COMMIT;
 --   supabase functions deploy curiosity-push --no-verify-jwt
 --
 -- Verify on a Supabase branch (service role):
---   SELECT assign_due_daily_curiosity_assignments();      -- N; rerun -> 0 (idempotent)
+--   SELECT assign_due_daily_curiosities();      -- N; rerun -> 0 (idempotent)
 --   SELECT * FROM claim_due_curiosity_pushes(); -- rows only inside 09:00-21:00 local and past an attempt hour
 --   SELECT * FROM claim_due_curiosity_pushes(); -- empty: same window never double-claims
 --   SELECT pushes_sent, last_push_at FROM daily_curiosity_assignments;
