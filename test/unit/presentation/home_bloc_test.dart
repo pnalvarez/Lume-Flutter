@@ -1,0 +1,199 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lume/layers/domain/helpers/trail_progress_calculator.dart';
+import 'package:lume/layers/domain/models/curiosity/curiosity_domain.dart';
+import 'package:lume/layers/domain/models/game/game_trail_domain.dart';
+import 'package:lume/layers/domain/models/profile/profile_domain.dart';
+import 'package:lume/layers/domain/models/trail/trail_progress_domain.dart';
+import 'package:lume/layers/domain/usecases/get_daily_curiosity.dart';
+import 'package:lume/layers/domain/usecases/get_game_trails.dart';
+import 'package:lume/layers/domain/usecases/get_profile.dart';
+import 'package:lume/layers/domain/usecases/get_trail_progress.dart';
+import 'package:lume/layers/domain/usecases/mark_curiosity_seen.dart';
+import 'package:lume/layers/presentation/screens/trail/home/home_bloc.dart';
+import 'package:lume/layers/presentation/screens/trail/home/home_event.dart';
+import 'package:lume/layers/presentation/screens/trail/home/home_state.dart';
+
+class _Trails implements IGetGameTrails {
+  @override
+  Future<List<GameTrailDomain>> call({bool forceRefresh = false}) async => [];
+}
+
+class _Progress implements IGetTrailProgress {
+  @override
+  Future<TrailProgressDomain> call({bool forceRefresh = false}) async =>
+      const TrailProgressDomain();
+}
+
+class _Profile implements IGetProfile {
+  @override
+  Future<ProfileDomain> call({bool forceRefresh = false}) async =>
+      throw StateError('no profile');
+}
+
+class _Daily implements IGetDailyCuriosity {
+  CuriosityDomain? result;
+  Object? error;
+
+  @override
+  Future<CuriosityDomain?> call({DateTime? now}) async {
+    if (error != null) throw error!;
+    return result;
+  }
+}
+
+class _Mark implements IMarkCuriositySeen {
+  final ids = <String>[];
+  Object? error;
+
+  @override
+  Future<void> call(String curiosityId) async {
+    ids.add(curiosityId);
+    if (error != null) throw error!;
+  }
+}
+
+CuriosityDomain _curiosity({String id = 'c1', bool opened = false}) =>
+    CuriosityDomain(
+      id: id,
+      title: 'T',
+      content: 'C',
+      teaser: 'Te',
+      opened: opened,
+    );
+
+void main() {
+  late _Daily daily;
+  late _Mark mark;
+
+  HomeBloc build() => HomeBloc(
+    _Trails(),
+    _Progress(),
+    _Profile(),
+    TrailProgressCalculator(),
+    daily,
+    mark,
+  );
+
+  setUp(() {
+    daily = _Daily();
+    mark = _Mark();
+  });
+
+  test('first open of the day sets the pending flag once ready', () async {
+    daily.result = _curiosity();
+    final bloc = build()..add(const HomeStarted());
+    await bloc.stream.firstWhere((s) => s.shouldShowCuriosityDialog);
+
+    expect(bloc.state.status, HomeStatus.ready);
+    expect(bloc.state.pendingCuriosityDialog, isTrue);
+    expect(bloc.state.curiosity?.id, 'c1');
+    await bloc.close();
+  });
+
+  test('already opened (e.g. on another device) does not show', () async {
+    daily.result = _curiosity(opened: true);
+    final bloc = build()..add(const HomeStarted());
+    await bloc.stream.firstWhere((s) => s.curiosity != null);
+
+    expect(bloc.state.pendingCuriosityDialog, isFalse);
+    expect(bloc.state.shouldShowCuriosityDialog, isFalse);
+    await bloc.close();
+  });
+
+  test('no curiosity or load failure leaves Home untouched', () async {
+    daily.result = null;
+    var bloc = build()..add(const HomeStarted());
+    await bloc.stream.firstWhere((s) => s.status == HomeStatus.ready);
+    await Future<void>.delayed(Duration.zero);
+    expect(bloc.state.pendingCuriosityDialog, isFalse);
+    await bloc.close();
+
+    daily.error = StateError('boom');
+    bloc = build()..add(const HomeStarted());
+    await bloc.stream.firstWhere((s) => s.status == HomeStatus.ready);
+    await Future<void>.delayed(Duration.zero);
+    expect(bloc.state.status, HomeStatus.ready);
+    expect(bloc.state.pendingCuriosityDialog, isFalse);
+    await bloc.close();
+  });
+
+  blocTest<HomeBloc, HomeState>(
+    'handled marks seen, clears the flag and sets opened',
+    build: build,
+    seed: () => HomeState(
+      status: HomeStatus.ready,
+      curiosity: _curiosity(),
+      pendingCuriosityDialog: true,
+    ),
+    act: (bloc) => bloc.add(const HomeCuriosityDialogHandled()),
+    verify: (bloc) {
+      expect(mark.ids, ['c1']);
+      expect(bloc.state.pendingCuriosityDialog, isFalse);
+      expect(bloc.state.curiosity?.opened, isTrue);
+    },
+  );
+
+  blocTest<HomeBloc, HomeState>(
+    'handled still clears the flag when marking fails',
+    build: () {
+      mark.error = StateError('offline');
+      return build();
+    },
+    seed: () => HomeState(
+      status: HomeStatus.ready,
+      curiosity: _curiosity(),
+      pendingCuriosityDialog: true,
+    ),
+    act: (bloc) => bloc.add(const HomeCuriosityDialogHandled()),
+    verify: (bloc) {
+      expect(bloc.state.pendingCuriosityDialog, isFalse);
+      expect(bloc.state.curiosity?.opened, isTrue);
+    },
+  );
+
+  blocTest<HomeBloc, HomeState>(
+    'reopening an already seen curiosity does not mark it again',
+    build: build,
+    seed: () => HomeState(
+      status: HomeStatus.ready,
+      curiosity: _curiosity(opened: true),
+    ),
+    act: (bloc) => bloc
+      ..add(const HomeCuriosityPressed())
+      ..add(const HomeCuriosityDialogHandled()),
+    verify: (bloc) {
+      expect(mark.ids, isEmpty);
+      expect(bloc.state.pendingCuriosityDialog, isFalse);
+    },
+  );
+
+  blocTest<HomeBloc, HomeState>(
+    'pressed is ignored without a curiosity or before ready',
+    build: build,
+    act: (bloc) => bloc.add(const HomeCuriosityPressed()),
+    expect: () => <HomeState>[],
+  );
+
+  test('next day brings a new curiosity that shows again', () async {
+    daily.result = _curiosity(id: 'day1');
+    final bloc = build()..add(const HomeStarted());
+    await bloc.stream.firstWhere((s) => s.shouldShowCuriosityDialog);
+    bloc.add(const HomeCuriosityDialogHandled());
+    await bloc.stream.firstWhere((s) => s.curiosity?.opened ?? false);
+
+    // Same day refresh: repository reports it as opened, nothing shows.
+    daily.result = _curiosity(id: 'day1', opened: true);
+    bloc.add(const HomeStarted(forceRefresh: true));
+    await bloc.stream.firstWhere((s) => s.status == HomeStatus.ready);
+    await Future<void>.delayed(Duration.zero);
+    expect(bloc.state.pendingCuriosityDialog, isFalse);
+
+    // Next day.
+    daily.result = _curiosity(id: 'day2');
+    bloc.add(const HomeStarted(forceRefresh: true));
+    await bloc.stream.firstWhere((s) => s.shouldShowCuriosityDialog);
+    expect(bloc.state.curiosity?.id, 'day2');
+    await bloc.close();
+  });
+}

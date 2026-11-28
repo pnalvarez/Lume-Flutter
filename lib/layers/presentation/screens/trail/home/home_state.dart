@@ -79,40 +79,58 @@ final class HomeState {
     this.status = HomeStatus.loading,
     this.greetingName = '',
     this.trails = const [],
-    this.curiosity,
     this.errorMessage,
     this.selectedTrailId,
+    this.curiosity,
+    this.pendingCuriosityDialog = false,
   });
 
   final HomeStatus status;
   final String greetingName;
   final List<HomeTrailCardUi> trails;
 
-  /// Today's curiosity; null when none exists or it failed to load.
-  final HomeCuriosityUi? curiosity;
   final String? errorMessage;
   final int? selectedTrailId;
+
+  /// Today's curiosity, when one is available (null if none or it failed).
+  final CuriosityDomain? curiosity;
+
+  /// The Home row for today's curiosity; null hides the row.
+  HomeCuriosityUi? get curiosityRow {
+    final c = curiosity;
+    return c == null ? null : HomeCuriosityUi.fromDomain(c);
+  }
+
+  /// True when the bloc wants the Home page to present the curiosity dialog.
+  /// The page clears it via `HomeCuriosityDialogHandled`.
+  final bool pendingCuriosityDialog;
+
+  /// Whether the page may present the dialog right now.
+  bool get shouldShowCuriosityDialog =>
+      pendingCuriosityDialog && curiosity != null && status == HomeStatus.ready;
 
   HomeState copyWith({
     HomeStatus? status,
     String? greetingName,
     List<HomeTrailCardUi>? trails,
-    HomeCuriosityUi? curiosity,
     String? errorMessage,
     int? selectedTrailId,
-    bool clearCuriosity = false,
     bool clearError = false,
     bool clearSelectedTrail = false,
+    CuriosityDomain? curiosity,
+    bool? pendingCuriosityDialog,
   }) {
     return HomeState(
       status: status ?? this.status,
       greetingName: greetingName ?? this.greetingName,
       trails: trails ?? this.trails,
-      curiosity: clearCuriosity ? null : curiosity ?? this.curiosity,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
       selectedTrailId: clearSelectedTrail
           ? null
           : selectedTrailId ?? this.selectedTrailId,
+      curiosity: curiosity ?? this.curiosity,
+      pendingCuriosityDialog:
+          pendingCuriosityDialog ?? this.pendingCuriosityDialog,
     );
   }
 
@@ -122,17 +140,19 @@ final class HomeState {
       other.status == status &&
       other.greetingName == greetingName &&
       listEquals(other.trails, trails) &&
-      other.curiosity == curiosity &&
       other.errorMessage == errorMessage &&
-      other.selectedTrailId == selectedTrailId;
+      other.selectedTrailId == selectedTrailId &&
+      other.curiosity == curiosity &&
+      other.pendingCuriosityDialog == pendingCuriosityDialog;
 
   @override
   int get hashCode => Object.hash(
     status,
     greetingName,
     Object.hashAll(trails),
-    curiosity,
     errorMessage,
     selectedTrailId,
+    curiosity,
+    pendingCuriosityDialog,
   );
 }
