@@ -670,6 +670,12 @@ Widget trailHomeReady(BuildContext context) {
     state: const HomeState(
       status: HomeStatus.ready,
       greetingName: 'Pedro',
+      curiosity: HomeCuriosityUi(
+        id: 'c1',
+        title: 'O dia em que Roma parou',
+        description:
+            'Em 64 d.C. um grande incêndio consumiu boa parte de Roma.',
+      ),
       trails: [
         HomeTrailCardUi(
           trailId: 1,
@@ -683,6 +689,7 @@ Widget trailHomeReady(BuildContext context) {
     ),
     onRetry: _noop,
     onTrailPressed: _noopInt,
+    onCuriosityPressed: _noop,
   );
 }
 
@@ -696,6 +703,7 @@ Widget trailHomeLoading(BuildContext context) {
     state: const HomeState(),
     onRetry: _noop,
     onTrailPressed: _noopInt,
+    onCuriosityPressed: _noop,
   );
 }
 

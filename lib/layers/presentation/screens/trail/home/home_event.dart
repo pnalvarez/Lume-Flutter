@@ -20,3 +20,8 @@ final class HomeTrailPressed extends HomeEvent {
 final class HomeNavigationHandled extends HomeEvent {
   const HomeNavigationHandled();
 }
+
+/// The curiosity row was tapped (the dialog is wired in a follow-up).
+final class HomeCuriosityPressed extends HomeEvent {
+  const HomeCuriosityPressed();
+}
