@@ -113,7 +113,6 @@ class CuriositySection extends StatelessWidget {
       showShadow: true,
       isExpanded: true,
       onTap: onPressed,
-      padding: EdgeInsets.zero,
       input: IconTitleDescriptionInput(
         leadingIcon: Icons.lightbulb_outline_rounded,
         title: curiosityHomeTitle,
