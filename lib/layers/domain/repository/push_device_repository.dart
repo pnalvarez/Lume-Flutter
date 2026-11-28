@@ -14,6 +14,11 @@ abstract interface class IPushDeviceRepository {
   /// Must run while the user is still signed in.
   Future<void> unregisterCurrentDevice();
 
+  /// Lets [registerCurrentDevice] work again after
+  /// [unregisterCurrentDevice] when the sign-out itself failed and the user
+  /// is still signed in. The next register call mints a fresh token.
+  void cancelSignOut();
+
   /// Emits when the FCM token rotates.
   Stream<void> watchTokenRefresh();
 

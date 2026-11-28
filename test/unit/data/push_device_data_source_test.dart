@@ -206,6 +206,18 @@ void main() {
       );
     });
 
+    test('registers again after cancelSignOut when sign-out failed', () async {
+      await sut.register();
+      await sut.unregister();
+      expect(await sut.register(), isFalse);
+
+      sut.cancelSignOut(); // SignOut.signOut() threw; session is unchanged
+      push.token = 'token-2';
+
+      expect(await sut.register(), isTrue);
+      expect(lastParams('register_push_device')['p_token'], 'token-2');
+    });
+
     test('does not register the token FCM mints right after deleteToken '
         'while signing out', () async {
       await sut.register();

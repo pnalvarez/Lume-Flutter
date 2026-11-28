@@ -9,8 +9,14 @@ class _AuthRepository implements IAuthRepository {
 
   final List<String> events;
 
+  Object? signOutError;
+
   @override
-  Future<void> signOut() async => events.add('signOut');
+  Future<void> signOut() async {
+    events.add('signOut');
+    final error = signOutError;
+    if (error != null) throw error;
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -31,5 +37,26 @@ void main() {
     await SignOut(_AuthRepository(push.events), push)();
 
     expect(push.events, ['unregister', 'signOut']);
+  });
+
+  test(
+    're-allows push registration and rethrows when sign-out fails',
+    () async {
+      final push = FakePushDeviceRepository();
+      final auth = _AuthRepository(push.events)
+        ..signOutError = Exception('net');
+
+      await expectLater(SignOut(auth, push)(), throwsException);
+
+      expect(push.events, ['unregister', 'signOut', 'cancelSignOut']);
+    },
+  );
+
+  test('does not cancel the sign-out guard when sign-out succeeds', () async {
+    final push = FakePushDeviceRepository();
+
+    await SignOut(_AuthRepository(push.events), push)();
+
+    expect(push.cancelSignOutCalls, 0);
   });
 }

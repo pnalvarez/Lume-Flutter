@@ -70,6 +70,7 @@ class FakePushDeviceRepository implements IPushDeviceRepository {
   var registerCalls = 0;
   var unregisterCalls = 0;
   var requestCalls = 0;
+  var cancelSignOutCalls = 0;
   Object? unregisterError;
   final events = <String>[];
 
@@ -96,6 +97,12 @@ class FakePushDeviceRepository implements IPushDeviceRepository {
     events.add('unregister');
     final error = unregisterError;
     if (error != null) throw error;
+  }
+
+  @override
+  void cancelSignOut() {
+    cancelSignOutCalls++;
+    events.add('cancelSignOut');
   }
 
   @override

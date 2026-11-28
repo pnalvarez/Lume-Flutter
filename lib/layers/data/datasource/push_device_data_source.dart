@@ -13,6 +13,10 @@ abstract interface class IPushDeviceDataSource {
 
   Future<void> unregister();
 
+  /// Ends the sign-out window opened by [unregister] when the sign-out failed
+  /// and the user is still signed in.
+  void cancelSignOut();
+
   Stream<void> watchTokenRefresh();
 
   Stream<void> watchNotificationTaps();
@@ -111,6 +115,12 @@ final class PushDeviceDataSource implements IPushDeviceDataSource {
       // addressed to the account that is signing out.
       await _push.deleteToken();
     }
+  }
+
+  @override
+  void cancelSignOut() {
+    _signingOut = false;
+    _signingOutUserId = null;
   }
 
   /// Ends the sign-out window once the session is gone, or once a different

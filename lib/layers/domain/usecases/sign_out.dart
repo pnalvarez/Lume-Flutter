@@ -21,6 +21,13 @@ class SignOut implements ISignOut {
     } on Object {
       // Best effort: a stale token is pruned server-side when FCM rejects it.
     }
-    await _repository.signOut();
+    try {
+      await _repository.signOut();
+    } on Object {
+      // The session survived (e.g. network error): re-allow push registration
+      // for this user, otherwise it stays blocked until the app restarts.
+      _pushDevices.cancelSignOut();
+      rethrow;
+    }
   }
 }

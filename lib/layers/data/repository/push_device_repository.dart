@@ -18,6 +18,9 @@ final class PushDeviceRepository implements IPushDeviceRepository {
   Future<void> unregisterCurrentDevice() => _dataSource.unregister();
 
   @override
+  void cancelSignOut() => _dataSource.cancelSignOut();
+
+  @override
   Stream<void> watchTokenRefresh() => _dataSource.watchTokenRefresh();
 
   @override
