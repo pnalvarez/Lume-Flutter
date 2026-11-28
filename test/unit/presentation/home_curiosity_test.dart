@@ -8,6 +8,7 @@ import 'package:lume/layers/domain/models/trail/trail_progress_domain.dart';
 import 'package:lume/layers/domain/usecases/get_daily_curiosity.dart';
 import 'package:lume/layers/domain/usecases/get_game_trails.dart';
 import 'package:lume/layers/domain/usecases/get_profile.dart';
+import 'package:lume/layers/domain/usecases/mark_curiosity_seen.dart';
 import 'package:lume/layers/domain/usecases/get_trail_progress.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_bloc.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_body.dart';
@@ -48,12 +49,18 @@ class _Curiosity implements IGetDailyCuriosity {
   Future<CuriosityDomain?> call({DateTime? now}) => result();
 }
 
+class _Mark implements IMarkCuriositySeen {
+  @override
+  Future<void> call(String curiosityId) async {}
+}
+
 HomeBloc _bloc(Future<CuriosityDomain?> Function() curiosity) => HomeBloc(
   _Trails(),
   _Progress(),
   _Profile(),
   TrailProgressCalculator(),
   _Curiosity(curiosity),
+  _Mark(),
 );
 
 void main() {
@@ -73,8 +80,11 @@ void main() {
     test('loads curiosity on start', () async {
       final bloc = _bloc(() async => _curiosity());
       bloc.add(const HomeStarted());
-      await bloc.stream.firstWhere((s) => s.status == HomeStatus.ready);
+      // Curiosity loads right after Home is ready, so it never delays Home.
+      await bloc.stream.firstWhere((s) => s.curiosity != null);
+      expect(bloc.state.status, HomeStatus.ready);
       expect(bloc.state.curiosity?.title, 'Título');
+      expect(bloc.state.curiosityRow?.title, 'Título');
       await bloc.close();
     });
 
@@ -94,14 +104,6 @@ void main() {
       );
       expect(done.status, HomeStatus.ready);
       expect(done.curiosity, isNull);
-      await bloc.close();
-    });
-
-    test('HomeCuriosityPressed is a no-op for now', () async {
-      final bloc = _bloc(() async => _curiosity());
-      bloc.add(const HomeCuriosityPressed());
-      await Future<void>.delayed(Duration.zero);
-      expect(bloc.state, const HomeState());
       await bloc.close();
     });
   });
@@ -128,10 +130,7 @@ void main() {
       var taps = 0;
       await pump(
         tester,
-        HomeState(
-          status: HomeStatus.ready,
-          curiosity: HomeCuriosityUi.fromDomain(_curiosity()),
-        ),
+        HomeState(status: HomeStatus.ready, curiosity: _curiosity()),
         onTap: () => taps++,
       );
       expect(find.text('Curiosidade do dia'), findsOneWidget);

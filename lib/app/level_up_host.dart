@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lume/layers/domain/models/xp/level_up_domain.dart';
+import 'package:lume/layers/presentation/shared/blocking_overlay_gate.dart';
 import 'package:lume/layers/presentation/shared/level_up_alert.dart';
 
 /// App-level listener that shows [LevelUpAlert] on the root navigator.
@@ -67,7 +68,12 @@ class _LevelUpHostState extends State<LevelUpHost> {
         });
         return;
       }
-      await showLevelUpDialog(navContext, event);
+      BlockingOverlayGate.enter();
+      try {
+        await showLevelUpDialog(navContext, event);
+      } finally {
+        BlockingOverlayGate.exit();
+      }
     }
     _showing = false;
   }

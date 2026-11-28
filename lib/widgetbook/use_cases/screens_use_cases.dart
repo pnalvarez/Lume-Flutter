@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lume/layers/domain/models/curiosity/curiosity_domain.dart';
 import 'package:lume/common/strings/achievement_strings.dart';
 import 'package:lume/common/strings/auth_strings.dart';
 import 'package:lume/layers/presentation/screens/auth/confirm_email/confirm_email_body.dart';
@@ -670,7 +671,13 @@ Widget trailHomeReady(BuildContext context) {
     state: const HomeState(
       status: HomeStatus.ready,
       greetingName: 'Pedro',
-      curiosity: HomeCuriosityUi(id: 'c1', title: 'O dia em que Roma parou'),
+      curiosity: CuriosityDomain(
+        id: 'c1',
+        title: 'O dia em que Roma parou',
+        content: 'Em 64 d.C. um grande incêndio consumiu boa parte de Roma.',
+        teaser: 'Que evento fez Roma arder por seis dias?',
+        opened: true,
+      ),
       trails: [
         HomeTrailCardUi(
           trailId: 1,

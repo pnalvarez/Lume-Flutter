@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lume/layers/domain/models/curiosity/curiosity_domain.dart';
 import 'package:lume/common/strings/trail_strings.dart';
 import 'package:lume/layers/domain/models/trail_game/trail_game.dart';
 import 'package:lume/layers/domain/models/trail_game/trail_game_values.dart';
@@ -733,11 +734,14 @@ Widget trailHomeCuriosityLong(BuildContext context) {
     state: HomeState(
       status: HomeStatus.ready,
       greetingName: 'Pedro',
-      curiosity: HomeCuriosityUi(
+      curiosity: CuriosityDomain(
         id: 'c2',
         title:
             'A extraordinária e pouco conhecida história da construção da '
             'Grande Muralha em diferentes dinastias da China antiga',
+        content: 'A Grande Muralha foi erguida e reconstruída por dinastias.',
+        teaser: 'A Muralha é uma única construção contínua?',
+        opened: true,
       ),
     ),
     onRetry: _noop,

@@ -61,7 +61,7 @@ class HomeBody extends StatelessWidget {
               ? trailHomeGreetingFallback
               : state.greetingName,
           listChildren: [
-            if (state.curiosity case final curiosity?) ...[
+            if (state.curiosityRow case final curiosity?) ...[
               CuriositySection(
                 curiosity: curiosity,
                 onPressed: onCuriosityPressed,

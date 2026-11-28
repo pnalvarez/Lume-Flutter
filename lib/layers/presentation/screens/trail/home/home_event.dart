@@ -21,7 +21,12 @@ final class HomeNavigationHandled extends HomeEvent {
   const HomeNavigationHandled();
 }
 
-/// The curiosity row was tapped (the dialog is wired in a follow-up).
+/// The curiosity dialog was closed (button, barrier or back).
+final class HomeCuriosityDialogHandled extends HomeEvent {
+  const HomeCuriosityDialogHandled();
+}
+
+/// The user asked to (re)open today's curiosity.
 final class HomeCuriosityPressed extends HomeEvent {
   const HomeCuriosityPressed();
 }
