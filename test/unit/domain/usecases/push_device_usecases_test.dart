@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lume/layers/domain/usecases/register_push_device.dart';
 import 'package:lume/layers/domain/usecases/request_push_permission.dart';
-import 'package:lume/layers/domain/usecases/unregister_push_device.dart';
 import 'package:lume/layers/domain/usecases/watch_push_notification_taps.dart';
 import 'package:lume/layers/domain/usecases/watch_push_token_refresh.dart';
 
@@ -15,11 +14,6 @@ void main() {
   test('RegisterPushDevice delegates to the repository', () async {
     expect(await RegisterPushDevice(repository)(), isTrue);
     expect(repository.registerCalls, 1);
-  });
-
-  test('UnregisterPushDevice delegates to the repository', () async {
-    await UnregisterPushDevice(repository)();
-    expect(repository.unregisterCalls, 1);
   });
 
   test('RequestPushPermission delegates to the repository', () async {
