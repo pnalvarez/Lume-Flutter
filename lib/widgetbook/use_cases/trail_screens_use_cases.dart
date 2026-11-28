@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lume/layers/domain/models/curiosity/curiosity_domain.dart';
 import 'package:lume/common/strings/trail_strings.dart';
 import 'package:lume/layers/domain/models/trail_game/trail_game.dart';
 import 'package:lume/layers/domain/models/trail_game/trail_game_values.dart';
@@ -158,6 +159,7 @@ Widget trailHomeError(BuildContext context) {
     ),
     onRetry: _noop,
     onTrailPressed: _noopInt,
+    onCuriosityPressed: _noop,
   );
 }
 
@@ -175,6 +177,7 @@ Widget trailHomeEmpty(BuildContext context) {
     ),
     onRetry: _noop,
     onTrailPressed: _noopInt,
+    onCuriosityPressed: _noop,
   );
 }
 
@@ -718,5 +721,58 @@ Widget connectionsPlaying(BuildContext context) {
       onSubmit: _noop,
       onNext: _noop,
     ),
+  );
+}
+
+@widgetbook.UseCase(
+  path: '[Lume]/[Screens]/Trail Home',
+  name: 'Curiosity long title (full text)',
+  type: HomeBody,
+)
+Widget trailHomeCuriosityLong(BuildContext context) {
+  return HomeBody(
+    state: HomeState(
+      status: HomeStatus.ready,
+      greetingName: 'Pedro',
+      curiosity: CuriosityDomain(
+        id: 'c2',
+        title:
+            'A extraordinária e pouco conhecida história da construção da '
+            'Grande Muralha em diferentes dinastias da China antiga',
+        content: 'A Grande Muralha foi erguida e reconstruída por dinastias.',
+        teaser: 'A Muralha é uma única construção contínua?',
+        opened: true,
+      ),
+    ),
+    onRetry: _noop,
+    onTrailPressed: _noopInt,
+    onCuriosityPressed: _noop,
+  );
+}
+
+@widgetbook.UseCase(
+  path: '[Lume]/[Screens]/Trail Home',
+  name: 'Curiosity hidden (none or failed)',
+  type: HomeBody,
+)
+Widget trailHomeCuriosityHidden(BuildContext context) {
+  return HomeBody(
+    state: const HomeState(
+      status: HomeStatus.ready,
+      greetingName: 'Pedro',
+      trails: [
+        HomeTrailCardUi(
+          trailId: 1,
+          title: 'História do Brasil',
+          emoji: '🇧🇷',
+          completedSubmodules: 2,
+          totalSubmodules: 8,
+          progressPercent: 25,
+        ),
+      ],
+    ),
+    onRetry: _noop,
+    onTrailPressed: _noopInt,
+    onCuriosityPressed: _noop,
   );
 }

@@ -24,10 +24,10 @@ final class HomeBloc extends Bloc<HomeEvent, HomeState> {
     this._markCuriositySeen,
   ) : super(const HomeState()) {
     on<HomeStarted>(_onStarted);
+    on<HomeCuriosityPressed>(_onCuriosityPressed);
     on<HomeTrailPressed>(_onTrailPressed);
     on<HomeNavigationHandled>(_onNavigationHandled);
     on<HomeCuriosityDialogHandled>(_onCuriosityDialogHandled);
-    on<HomeCuriosityPressed>(_onCuriosityPressed);
   }
 
   final IGetGameTrails _getGameTrails;

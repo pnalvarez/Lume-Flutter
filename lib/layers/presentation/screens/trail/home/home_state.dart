@@ -49,6 +49,30 @@ final class HomeTrailCardUi {
   }
 }
 
+/// Home row model for today's curiosity: only its title, shown as the row
+/// description. The teaser and full paragraph live in the curiosity dialog.
+@immutable
+final class HomeCuriosityUi {
+  const HomeCuriosityUi({required this.id, required this.title});
+
+  final String id;
+  final String title;
+
+  /// Null when the curiosity has no title: the row has nothing to show.
+  static HomeCuriosityUi? fromDomain(CuriosityDomain curiosity) {
+    final title = curiosity.title.trim();
+    if (title.isEmpty) return null;
+    return HomeCuriosityUi(id: curiosity.id, title: title);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is HomeCuriosityUi && other.id == id && other.title == title;
+
+  @override
+  int get hashCode => Object.hash(id, title);
+}
+
 @immutable
 final class HomeState {
   const HomeState({
@@ -64,11 +88,18 @@ final class HomeState {
   final HomeStatus status;
   final String greetingName;
   final List<HomeTrailCardUi> trails;
+
   final String? errorMessage;
   final int? selectedTrailId;
 
-  /// Today's curiosity, when one is available.
+  /// Today's curiosity, when one is available (null if none or it failed).
   final CuriosityDomain? curiosity;
+
+  /// The Home row for today's curiosity; null hides the row.
+  HomeCuriosityUi? get curiosityRow {
+    final c = curiosity;
+    return c == null ? null : HomeCuriosityUi.fromDomain(c);
+  }
 
   /// True when the bloc wants the Home page to present the curiosity dialog.
   /// The page clears it via `HomeCuriosityDialogHandled`.

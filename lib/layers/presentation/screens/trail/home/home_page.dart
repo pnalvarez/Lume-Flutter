@@ -101,6 +101,9 @@ class _HomeViewState extends State<_HomeView> {
           onRetry: () {
             context.read<HomeBloc>().add(const HomeStarted(forceRefresh: true));
           },
+          onCuriosityPressed: () {
+            context.read<HomeBloc>().add(const HomeCuriosityPressed());
+          },
           onTrailPressed: (trailId) {
             context.read<HomeBloc>().add(HomeTrailPressed(trailId));
           },
