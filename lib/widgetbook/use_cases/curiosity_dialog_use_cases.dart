@@ -9,6 +9,12 @@ const _paragraph =
     'regulares e festivais ao longo do ano. Registros em papiro mostram '
     'ausências justificadas por cerveja, doença e até aniversários.';
 
+/// Public demo image (Great Pyramid of Giza, Wikimedia Commons) so Widgetbook
+/// shows the photo background under the scrim.
+const _demoImageUrl =
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/'
+    'Kheops-Pyramid.jpg/960px-Kheops-Pyramid.jpg';
+
 CuriosityDialog _dialog({String? imageUrl}) => CuriosityDialog(
   eyebrow: trailHomeCuriosityEyebrow,
   title: _title,
@@ -17,6 +23,14 @@ CuriosityDialog _dialog({String? imageUrl}) => CuriosityDialog(
   closeLabel: trailHomeCuriosityClose,
   onClose: () {},
 );
+
+@widgetbook.UseCase(
+  path: '[Lume]/[Screens]/Curiosity Dialog',
+  name: 'With image',
+  type: CuriosityDialog,
+)
+Widget curiosityDialogWithImage(BuildContext context) =>
+    _dialog(imageUrl: _demoImageUrl);
 
 @widgetbook.UseCase(
   path: '[Lume]/[Screens]/Curiosity Dialog',
