@@ -30,7 +30,22 @@ Deno.serve(async (req) => {
 
   const saRaw = Deno.env.get("FCM_SERVICE_ACCOUNT");
   if (!saRaw) return json({ error: "FCM_SERVICE_ACCOUNT not configured" }, 500);
-  const sa = JSON.parse(saRaw) as ServiceAccount;
+
+  // Validate credentials and fetch the OAuth token BEFORE claiming anything: claiming bumps
+  // pushes_sent, so a bad service account or failed Google call after that would burn the attempt
+  // without sending. One token call every 15 minutes is cheap.
+  let sa: ServiceAccount;
+  try {
+    sa = JSON.parse(saRaw) as ServiceAccount;
+  } catch {
+    return json({ error: "FCM_SERVICE_ACCOUNT is not valid JSON" }, 500);
+  }
+  let accessToken: string;
+  try {
+    accessToken = await getAccessToken(sa);
+  } catch (e) {
+    return json({ error: (e as Error).message, step: "auth" }, 500);
+  }
 
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
@@ -55,7 +70,6 @@ Deno.serve(async (req) => {
     return json({ assigned: assigned.data, claimed: 0, sent: 0, failedTokens: [], deleted: 0 });
   }
 
-  const accessToken = await getAccessToken(sa);
   const result = await sendAll(jobs, sa, accessToken);
 
   // Step 3: remove tokens FCM says are dead.
