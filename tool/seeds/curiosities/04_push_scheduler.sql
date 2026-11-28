@@ -3,7 +3,7 @@
 -- Rollback: 04_push_scheduler.rollback.sql.
 --
 -- Flow, every 15 minutes: pg_cron -> pg_net -> Edge Function `curiosity-push`, which (service role):
---   1. rpc assign_due_daily_curiosities()  -> today's row for every enabled device's local day
+--   1. rpc assign_due_daily_curiosity_assignments()  -> today's row for every enabled device's local day
 --   2. rpc claim_due_curiosity_pushes()    -> atomically claims due pushes (bumps pushes_sent)
 --   3. sends them through FCM, then rpc delete_push_tokens(<invalid tokens>)
 --
@@ -34,7 +34,7 @@ REVOKE ALL ON TABLE public.push_scheduler_config FROM PUBLIC, anon, authenticate
 -- Step 1. Insert today's row (local day of each enabled device) for users that have none yet,
 -- using the same selection as the app-open fallback (assign_daily_curiosity). Running it for
 -- any missing row, not only in the first minutes of the day, also recovers from a missed run.
-CREATE OR REPLACE FUNCTION public.assign_due_daily_curiosities()
+CREATE OR REPLACE FUNCTION public.assign_due_daily_curiosity_assignments()
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -55,7 +55,7 @@ BEGIN
     FROM push_devices pd
     WHERE pd.notifications_enabled
       AND NOT EXISTS (
-        SELECT 1 FROM daily_curiosities d
+        SELECT 1 FROM daily_curiosity_assignments d
         WHERE d.user_id = pd.user_id
           AND d.day = (now() AT TIME ZONE pd.timezone)::date
       )
@@ -120,14 +120,14 @@ BEGIN
   due AS (
     SELECT ds.d_user_id, ds.local_day, max(ds.slot) AS slot
     FROM device_slots ds
-    JOIN daily_curiosities dc
+    JOIN daily_curiosity_assignments dc
       ON dc.user_id = ds.d_user_id AND dc.day = ds.local_day
     WHERE dc.opened_at IS NULL AND dc.pushes_sent < ds.slot
     GROUP BY ds.d_user_id, ds.local_day
   ),
   claimed AS (
     -- The WHERE is re-evaluated under the row lock, so a concurrent run cannot claim it twice.
-    UPDATE daily_curiosities dc
+    UPDATE daily_curiosity_assignments dc
     SET pushes_sent = due.slot, last_push_at = now()
     FROM due
     WHERE dc.user_id = due.d_user_id
@@ -160,10 +160,10 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.assign_due_daily_curiosities() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.assign_due_daily_curiosity_assignments() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.claim_due_curiosity_pushes() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.delete_push_tokens(text[]) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.assign_due_daily_curiosities() TO service_role;
+GRANT EXECUTE ON FUNCTION public.assign_due_daily_curiosity_assignments() TO service_role;
 GRANT EXECUTE ON FUNCTION public.claim_due_curiosity_pushes() TO service_role;
 GRANT EXECUTE ON FUNCTION public.delete_push_tokens(text[]) TO service_role;
 
@@ -207,9 +207,9 @@ COMMIT;
 --   supabase functions deploy curiosity-push --no-verify-jwt
 --
 -- Verify on a Supabase branch (service role):
---   SELECT assign_due_daily_curiosities();      -- N; rerun -> 0 (idempotent)
+--   SELECT assign_due_daily_curiosity_assignments();      -- N; rerun -> 0 (idempotent)
 --   SELECT * FROM claim_due_curiosity_pushes(); -- rows only inside 09:00-21:00 local and past an attempt hour
 --   SELECT * FROM claim_due_curiosity_pushes(); -- empty: same window never double-claims
---   SELECT pushes_sent, last_push_at FROM daily_curiosities;
---   UPDATE daily_curiosities SET opened_at = now(); SELECT * FROM claim_due_curiosity_pushes(); -- empty
+--   SELECT pushes_sent, last_push_at FROM daily_curiosity_assignments;
+--   UPDATE daily_curiosity_assignments SET opened_at = now(); SELECT * FROM claim_due_curiosity_pushes(); -- empty
 --   SELECT * FROM cron.job_run_details ORDER BY start_time DESC LIMIT 5;

@@ -11,7 +11,7 @@ $cron$;
 
 DROP FUNCTION IF EXISTS public.delete_push_tokens(text[]);
 DROP FUNCTION IF EXISTS public.claim_due_curiosity_pushes();
-DROP FUNCTION IF EXISTS public.assign_due_daily_curiosities();
+DROP FUNCTION IF EXISTS public.assign_due_daily_curiosity_assignments();
 DROP TABLE IF EXISTS public.push_scheduler_config;
 
 COMMIT;
