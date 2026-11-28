@@ -93,7 +93,7 @@ class HomeBody extends StatelessWidget {
   }
 }
 
-/// Today's curiosity as a tappable [ListItem] row with a trailing chevron.
+/// Today's curiosity teaser as a tappable [ListItem] row with a chevron.
 class CuriositySection extends StatelessWidget {
   const CuriositySection({
     super.key,
@@ -114,8 +114,7 @@ class CuriositySection extends StatelessWidget {
       onTap: onPressed,
       padding: EdgeInsets.zero,
       input: TitleCaptionTrailingInput(
-        title: curiosity.title,
-        caption: curiosity.description,
+        title: curiosity.teaser,
         trailingIcon: Icons.chevron_right_rounded,
       ),
     );
@@ -140,8 +139,7 @@ class HomeLoadingList extends StatelessWidget {
           child: CuriositySection(
             curiosity: const HomeCuriosityUi(
               id: '',
-              title: curiosityHomeLoadingTitle,
-              description: curiosityHomeLoadingDescription,
+              teaser: curiosityHomeLoadingTeaser,
             ),
             onPressed: () {},
           ),

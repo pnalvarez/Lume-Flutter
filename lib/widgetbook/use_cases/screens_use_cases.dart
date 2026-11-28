@@ -672,9 +672,7 @@ Widget trailHomeReady(BuildContext context) {
       greetingName: 'Pedro',
       curiosity: HomeCuriosityUi(
         id: 'c1',
-        title: 'O dia em que Roma parou',
-        description:
-            'Em 64 d.C. um grande incêndio consumiu boa parte de Roma.',
+        teaser: 'Em 64 d.C. um grande incêndio consumiu boa parte de Roma.',
       ),
       trails: [
         HomeTrailCardUi(

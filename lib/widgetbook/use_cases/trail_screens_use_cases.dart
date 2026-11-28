@@ -725,7 +725,7 @@ Widget connectionsPlaying(BuildContext context) {
 
 @widgetbook.UseCase(
   path: '[Lume]/[Screens]/Trail Home',
-  name: 'Curiosity long text (truncation)',
+  name: 'Curiosity long teaser (truncation)',
   type: HomeBody,
 )
 Widget trailHomeCuriosityLong(BuildContext context) {
@@ -735,15 +735,10 @@ Widget trailHomeCuriosityLong(BuildContext context) {
       greetingName: 'Pedro',
       curiosity: HomeCuriosityUi(
         id: 'c2',
-        title:
-            'A extraordinária e pouco conhecida história da construção da '
-            'Grande Muralha em diferentes dinastias da China antiga',
-        description: HomeCuriosityUi.excerpt(
-          'A Grande Muralha não é uma única construção contínua, mas uma '
-          'série de muralhas erguidas e reconstruídas por diferentes '
-          'dinastias ao longo de mais de dois mil anos, com materiais e '
-          'técnicas que variaram de região para região.',
-        ),
+        teaser:
+            'A Grande Muralha não é uma única construção contínua, mas uma '
+            'série de muralhas erguidas e reconstruídas por diferentes '
+            'dinastias ao longo de mais de dois mil anos.',
       ),
     ),
     onRetry: _noop,

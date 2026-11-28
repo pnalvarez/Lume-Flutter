@@ -4,6 +4,5 @@ library;
 // --- Home section -----------------------------------------------------------
 
 /// Invisible sizing copy for the [DisplayAsLoader] curiosity row skeleton.
-const String curiosityHomeLoadingTitle = 'Carregando curiosidade do dia';
-const String curiosityHomeLoadingDescription =
+const String curiosityHomeLoadingTeaser =
     'Carregando um breve resumo da curiosidade de hoje para você';

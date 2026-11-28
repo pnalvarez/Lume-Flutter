@@ -49,48 +49,28 @@ final class HomeTrailCardUi {
   }
 }
 
-/// Home row model for today's curiosity: title plus a short excerpt.
+/// Home row model for today's curiosity: only the teaser. The title and the
+/// full paragraph are shown exclusively in the curiosity dialog.
 @immutable
 final class HomeCuriosityUi {
-  const HomeCuriosityUi({
-    required this.id,
-    required this.title,
-    required this.description,
-  });
-
-  /// Max characters of the paragraph shown as the row caption.
-  static const int excerptMaxLength = 120;
+  const HomeCuriosityUi({required this.id, required this.teaser});
 
   final String id;
-  final String title;
-  final String description;
+  final String teaser;
 
-  factory HomeCuriosityUi.fromDomain(CuriosityDomain curiosity) {
+  /// Null when the curiosity has no teaser: the row has nothing to show.
+  static HomeCuriosityUi? fromDomain(CuriosityDomain curiosity) {
     final teaser = curiosity.teaser.trim();
-    final source = teaser.isNotEmpty ? teaser : curiosity.content.trim();
-    return HomeCuriosityUi(
-      id: curiosity.id,
-      title: curiosity.title.trim(),
-      description: excerpt(source),
-    );
-  }
-
-  /// Collapses whitespace and ellipsizes at [excerptMaxLength].
-  static String excerpt(String text) {
-    final collapsed = text.trim().replaceAll(RegExp(r'\s+'), ' ');
-    if (collapsed.length <= excerptMaxLength) return collapsed;
-    return '${collapsed.substring(0, excerptMaxLength).trimRight()}…';
+    if (teaser.isEmpty) return null;
+    return HomeCuriosityUi(id: curiosity.id, teaser: teaser);
   }
 
   @override
   bool operator ==(Object other) =>
-      other is HomeCuriosityUi &&
-      other.id == id &&
-      other.title == title &&
-      other.description == description;
+      other is HomeCuriosityUi && other.id == id && other.teaser == teaser;
 
   @override
-  int get hashCode => Object.hash(id, title, description);
+  int get hashCode => Object.hash(id, teaser);
 }
 
 @immutable

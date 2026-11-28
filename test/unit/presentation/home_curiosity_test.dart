@@ -58,22 +58,14 @@ HomeBloc _bloc(Future<CuriosityDomain?> Function() curiosity) => HomeBloc(
 
 void main() {
   group('HomeCuriosityUi', () {
-    test('uses teaser as description', () {
-      expect(
-        HomeCuriosityUi.fromDomain(_curiosity()).description,
-        'Teaser curto',
-      );
+    test('keeps only the trimmed teaser', () {
+      final ui = HomeCuriosityUi.fromDomain(_curiosity(teaser: '  Hook  '))!;
+      expect(ui.id, 'c1');
+      expect(ui.teaser, 'Hook');
     });
 
-    test('falls back to collapsed content when teaser is blank', () {
-      final ui = HomeCuriosityUi.fromDomain(_curiosity(teaser: '  '));
-      expect(ui.description, 'Conteúdo completo com quebras.');
-    });
-
-    test('ellipsizes long text', () {
-      final ui = HomeCuriosityUi.fromDomain(_curiosity(teaser: 'a' * 300));
-      expect(ui.description.length, HomeCuriosityUi.excerptMaxLength + 1);
-      expect(ui.description.endsWith('…'), isTrue);
+    test('is null when the teaser is blank', () {
+      expect(HomeCuriosityUi.fromDomain(_curiosity(teaser: '  ')), isNull);
     });
   });
 
@@ -82,7 +74,7 @@ void main() {
       final bloc = _bloc(() async => _curiosity());
       bloc.add(const HomeStarted());
       await bloc.stream.firstWhere((s) => s.status == HomeStatus.ready);
-      expect(bloc.state.curiosity?.title, 'Título');
+      expect(bloc.state.curiosity?.teaser, 'Teaser curto');
       await bloc.close();
     });
 
@@ -142,10 +134,11 @@ void main() {
         ),
         onTap: () => taps++,
       );
-      expect(find.text('Título'), findsOneWidget);
       expect(find.text('Teaser curto'), findsOneWidget);
+      expect(find.text('Título'), findsNothing);
+      expect(find.textContaining('Conteúdo'), findsNothing);
       expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
-      await tester.tap(find.text('Título'));
+      await tester.tap(find.text('Teaser curto'));
       expect(taps, 1);
     });
 
