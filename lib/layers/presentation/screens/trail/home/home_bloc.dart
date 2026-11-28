@@ -24,6 +24,7 @@ final class HomeBloc extends Bloc<HomeEvent, HomeState> {
     this._markCuriositySeen,
   ) : super(const HomeState()) {
     on<HomeStarted>(_onStarted);
+    on<HomeCuriosityPressed>(_onCuriosityPressed);
     on<HomeTrailPressed>(_onTrailPressed);
     on<HomeNavigationHandled>(_onNavigationHandled);
     on<HomeCuriosityDialogHandled>(_onCuriosityDialogHandled);
@@ -51,6 +52,8 @@ final class HomeBloc extends Bloc<HomeEvent, HomeState> {
         profile = null;
       }
 
+      final curiosity = await _loadCuriosity();
+
       final pairScores = _progressCalculator.pairScoresById(
         progress.pairProgress,
       );
@@ -71,6 +74,8 @@ final class HomeBloc extends Bloc<HomeEvent, HomeState> {
             email: profile?.email,
           ),
           trails: cards,
+          curiosity: curiosity,
+          clearCuriosity: curiosity == null,
         ),
       );
       await _loadCuriosity(emit);

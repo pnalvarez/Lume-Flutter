@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lume/common/strings/curiosity_strings.dart';
 import 'package:lume/common/strings/trail_strings.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_state.dart';
 import 'package:lume_design_system/atoms/spacing/radius.dart';
@@ -16,11 +17,13 @@ class HomeBody extends StatelessWidget {
     required this.state,
     required this.onRetry,
     required this.onTrailPressed,
+    required this.onCuriosityPressed,
   });
 
   final HomeState state;
   final VoidCallback onRetry;
   final ValueChanged<int> onTrailPressed;
+  final VoidCallback onCuriosityPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +61,13 @@ class HomeBody extends StatelessWidget {
               ? trailHomeGreetingFallback
               : state.greetingName,
           listChildren: [
+            if (state.curiosity case final curiosity?) ...[
+              CuriositySection(
+                curiosity: curiosity,
+                onPressed: onCuriosityPressed,
+              ),
+              const SizedBox(height: AppSpacings.l),
+            ],
             Text(
               trailHomeSectionTitle,
               style: typ.body4Semibold.copyWith(color: cs.primary),
@@ -83,6 +93,36 @@ class HomeBody extends StatelessWidget {
   }
 }
 
+/// Today's curiosity as a tappable secondary [ListItem]: lamp icon, fixed
+/// "Curiosidade do dia" title, curiosity title as description, chevron.
+class CuriositySection extends StatelessWidget {
+  const CuriositySection({
+    super.key,
+    required this.curiosity,
+    required this.onPressed,
+  });
+
+  final HomeCuriosityUi curiosity;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListItem(
+      trait: ListItemTrait.secondary,
+      borderRadius: AppRadius.xl,
+      showShadow: true,
+      isExpanded: true,
+      onTap: onPressed,
+      input: IconTitleDescriptionInput(
+        leadingIcon: Icons.lightbulb_outline_rounded,
+        title: curiosityHomeTitle,
+        description: curiosity.title,
+        descriptionMaxLines: null,
+      ),
+    );
+  }
+}
+
 /// Skeleton for the trail hub list: section title + 4 trail cards.
 class HomeLoadingList extends StatelessWidget {
   const HomeLoadingList({super.key});
@@ -96,6 +136,17 @@ class HomeLoadingList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        DisplayAsLoader(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          child: CuriositySection(
+            curiosity: const HomeCuriosityUi(
+              id: '',
+              title: curiosityHomeLoadingTitle,
+            ),
+            onPressed: () {},
+          ),
+        ),
+        const SizedBox(height: AppSpacings.l),
         DisplayAsLoader(
           borderRadius: BorderRadius.circular(AppRadius.s),
           child: Text(
