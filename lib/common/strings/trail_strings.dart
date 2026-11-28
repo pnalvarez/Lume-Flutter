@@ -13,7 +13,7 @@ const String trailHomeRetry = 'Tentar novamente';
 const String trailHomeSubmodulesLabel = 'submódulos';
 const String trailHomeEmojiFallback = '🎮';
 const String trailHomeCuriosityEyebrow = 'Curiosidade do dia';
-const String trailHomeCuriosityClose = 'Entendi';
+const String trailHomeCuriosityClose = 'Fechar';
 
 /// Invisible sizing copy for [DisplayAsLoader] trail-card skeletons.
 const String trailHomeLoadingTrailTitle = 'Carregando título da trilha';
