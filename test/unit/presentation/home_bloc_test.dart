@@ -4,6 +4,7 @@ import 'package:lume/layers/domain/helpers/trail_progress_calculator.dart';
 import 'package:lume/layers/domain/models/curiosity/curiosity_domain.dart';
 import 'package:lume/layers/domain/models/game/game_trail_domain.dart';
 import 'package:lume/layers/domain/models/profile/profile_domain.dart';
+import 'package:lume/layers/domain/models/push/notification_permission.dart';
 import 'package:lume/layers/domain/models/trail/trail_progress_domain.dart';
 import 'package:lume/layers/domain/usecases/get_daily_curiosity.dart';
 import 'package:lume/layers/domain/usecases/get_game_trails.dart';
@@ -11,6 +12,7 @@ import 'package:lume/layers/domain/usecases/get_profile.dart';
 import 'package:lume/layers/domain/usecases/get_trail_progress.dart';
 import 'package:lume/layers/domain/usecases/mark_curiosity_seen.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_bloc.dart';
+import '../../helpers/fake_push_prompt.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_event.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_state.dart';
 
@@ -65,6 +67,7 @@ CuriosityDomain _curiosity({String id = 'c1', bool opened = false}) =>
 void main() {
   late _Daily daily;
   late _Mark mark;
+  late FakePushPrompt prompt;
 
   HomeBloc build() => HomeBloc(
     _Trails(),
@@ -73,11 +76,18 @@ void main() {
     TrailProgressCalculator(),
     daily,
     mark,
+    prompt.hasSeen,
+    prompt.markSeen,
+    prompt.getPermission,
+    prompt.request,
+    prompt.register,
   );
 
   setUp(() {
     daily = _Daily();
     mark = _Mark();
+    // Existing tests are about the curiosity dialog: skip the prompt.
+    prompt = FakePushPrompt(seen: true);
   });
 
   test('first open of the day sets the pending flag once ready', () async {
@@ -195,5 +205,130 @@ void main() {
     await bloc.stream.firstWhere((s) => s.shouldShowCuriosityDialog);
     expect(bloc.state.curiosity?.id, 'day2');
     await bloc.close();
+  });
+
+  group('push prompt', () {
+    test('first open asks before the curiosity dialog (queue order)', () async {
+      prompt = FakePushPrompt();
+      daily.result = _curiosity();
+      final bloc = build()..add(const HomeStarted());
+      await bloc.stream.firstWhere((s) => s.curiosity != null);
+
+      expect(bloc.state.shouldShowPushPrompt, isTrue);
+      expect(bloc.state.pendingCuriosityDialog, isTrue);
+      expect(bloc.state.shouldShowCuriosityDialog, isFalse);
+
+      bloc.add(const HomePushPromptAnswered(allow: false));
+      await bloc.stream.firstWhere((s) => s.shouldShowCuriosityDialog);
+
+      expect(bloc.state.shouldShowPushPrompt, isFalse);
+      await bloc.close();
+    });
+
+    test('is never shown again once answered', () async {
+      prompt = FakePushPrompt();
+      final bloc = build()..add(const HomeStarted());
+      await bloc.stream.firstWhere((s) => s.pendingPushPrompt);
+
+      bloc.add(const HomePushPromptAnswered(allow: false));
+      await bloc.stream.firstWhere((s) => !s.pendingPushPrompt);
+      expect(prompt.seen, isTrue);
+
+      bloc.add(const HomeStarted(forceRefresh: true));
+      await bloc.stream.firstWhere((s) => s.status == HomeStatus.ready);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.pendingPushPrompt, isFalse);
+      await bloc.close();
+    });
+
+    test('does not show when already seen', () async {
+      prompt = FakePushPrompt(seen: true);
+      final bloc = build()..add(const HomeStarted());
+      await bloc.stream.firstWhere((s) => s.status == HomeStatus.ready);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.pendingPushPrompt, isFalse);
+      await bloc.close();
+    });
+
+    for (final permission in [
+      NotificationPermission.granted,
+      NotificationPermission.denied,
+      NotificationPermission.unsupported,
+    ]) {
+      test('does not show when the OS permission is $permission', () async {
+        prompt = FakePushPrompt(permission: permission);
+        final bloc = build()..add(const HomeStarted());
+        await bloc.stream.firstWhere((s) => s.status == HomeStatus.ready);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(bloc.state.pendingPushPrompt, isFalse);
+        await bloc.close();
+      });
+    }
+
+    test('"Permitir" marks seen, asks the OS, then registers', () async {
+      prompt = FakePushPrompt();
+      final bloc = build()..add(const HomeStarted());
+      await bloc.stream.firstWhere((s) => s.pendingPushPrompt);
+
+      bloc.add(const HomePushPromptAnswered(allow: true));
+      await bloc.stream.firstWhere((s) => !s.pendingPushPrompt);
+
+      expect(prompt.events, ['mark', 'request', 'register']);
+      await bloc.close();
+    });
+
+    test('"Agora não" marks seen and never asks the OS', () async {
+      prompt = FakePushPrompt();
+      final bloc = build()..add(const HomeStarted());
+      await bloc.stream.firstWhere((s) => s.pendingPushPrompt);
+
+      bloc.add(const HomePushPromptAnswered(allow: false));
+      await bloc.stream.firstWhere((s) => !s.pendingPushPrompt);
+
+      expect(prompt.events, ['mark']);
+      await bloc.close();
+    });
+
+    test('a system denial does not register and is not re-asked', () async {
+      prompt = FakePushPrompt(grantOnRequest: false);
+      final bloc = build()..add(const HomeStarted());
+      await bloc.stream.firstWhere((s) => s.pendingPushPrompt);
+
+      bloc.add(const HomePushPromptAnswered(allow: true));
+      await bloc.stream.firstWhere((s) => !s.pendingPushPrompt);
+
+      expect(prompt.events, ['mark', 'request']);
+      expect(prompt.seen, isTrue);
+      await bloc.close();
+    });
+
+    test('an OS error still releases the queue', () async {
+      prompt = FakePushPrompt()..requestError = StateError('boom');
+      daily.result = _curiosity();
+      final bloc = build()..add(const HomeStarted());
+      await bloc.stream.firstWhere((s) => s.pendingPushPrompt);
+
+      bloc.add(const HomePushPromptAnswered(allow: true));
+      await bloc.stream.firstWhere((s) => s.shouldShowCuriosityDialog);
+
+      expect(bloc.state.isHandlingPushPrompt, isFalse);
+      await bloc.close();
+    });
+
+    test('while the answer is processed the dialog is not re-shown', () async {
+      prompt = FakePushPrompt();
+      final bloc = build()..add(const HomeStarted());
+      await bloc.stream.firstWhere((s) => s.pendingPushPrompt);
+
+      bloc.add(const HomePushPromptAnswered(allow: true));
+      await bloc.stream.firstWhere((s) => s.isHandlingPushPrompt);
+
+      expect(bloc.state.shouldShowPushPrompt, isFalse);
+      await bloc.stream.firstWhere((s) => !s.pendingPushPrompt);
+      await bloc.close();
+    });
   });
 }

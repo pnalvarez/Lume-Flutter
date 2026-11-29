@@ -3,6 +3,7 @@ import 'package:lume/common/strings/profile_strings.dart';
 import 'package:lume/layers/presentation/screens/profile/profile_header.dart';
 import 'package:lume/layers/presentation/screens/profile/profile_level_card.dart';
 import 'package:lume/layers/presentation/screens/profile/profile_state.dart';
+import 'package:lume/layers/presentation/screens/profile/profile_teaser_card.dart';
 import 'package:lume_design_system/atoms/spacing/radius.dart';
 import 'package:lume_design_system/atoms/spacing/spacings.dart';
 import 'package:lume_design_system/atoms/typography/typography.dart' as typ;
@@ -18,12 +19,16 @@ class ProfileBody extends StatelessWidget {
     required this.onRetry,
     required this.onPersonalInfoPressed,
     required this.onSignOutPressed,
+    required this.onTeaserToggled,
+    required this.onTeaserSettingsPressed,
   });
 
   final ProfileState state;
   final VoidCallback onRetry;
   final VoidCallback onPersonalInfoPressed;
   final VoidCallback onSignOutPressed;
+  final ValueChanged<bool> onTeaserToggled;
+  final VoidCallback onTeaserSettingsPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -96,6 +101,14 @@ class ProfileBody extends StatelessWidget {
                       tiles: state.statTiles,
                       isLoading: state.isLoading,
                     ),
+                    if (state.showTeaserCard) ...[
+                      const SizedBox(height: AppSpacings.l),
+                      ProfileTeaserCard(
+                        state: state,
+                        onToggled: onTeaserToggled,
+                        onOpenSettings: onTeaserSettingsPressed,
+                      ),
+                    ],
                   ],
                 ),
               },

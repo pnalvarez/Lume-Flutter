@@ -10,6 +10,7 @@ import 'package:lume/layers/presentation/screens/trail/home/home_bloc.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_body.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_event.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_state.dart';
+import 'package:lume/layers/presentation/screens/trail/home/push_prompt_dialog.dart';
 import 'package:lume/layers/presentation/shared/blocking_overlay_gate.dart';
 import 'package:lume_design_system/organisms/dialogs/curiosity_dialog.dart';
 
@@ -35,6 +36,22 @@ class _HomeView extends StatefulWidget {
 
 class _HomeViewState extends State<_HomeView> {
   var _curiosityShowing = false;
+  var _pushPromptShowing = false;
+
+  Future<void> _presentPushPrompt() async {
+    if (_pushPromptShowing) return;
+    _pushPromptShowing = true;
+    final bloc = context.read<HomeBloc>();
+    // Never stack over the level-up dialog (or any other app-level modal).
+    await BlockingOverlayGate.waitUntilIdle();
+    if (!mounted) {
+      _pushPromptShowing = false;
+      return;
+    }
+    final allow = await showPushPromptDialog(context);
+    _pushPromptShowing = false;
+    bloc.add(HomePushPromptAnswered(allow: allow));
+  }
 
   Future<void> _presentCuriosity(HomeState state) async {
     final curiosity = state.curiosity;
@@ -66,6 +83,11 @@ class _HomeViewState extends State<_HomeView> {
   Widget build(BuildContext context) {
     return MultiBlocListener(
       listeners: [
+        BlocListener<HomeBloc, HomeState>(
+          listenWhen: (previous, current) =>
+              !previous.shouldShowPushPrompt && current.shouldShowPushPrompt,
+          listener: (context, state) => unawaited(_presentPushPrompt()),
+        ),
         BlocListener<HomeBloc, HomeState>(
           listenWhen: (previous, current) =>
               !previous.shouldShowCuriosityDialog &&

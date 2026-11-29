@@ -1,8 +1,12 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:lume/common/strings/curiosity_strings.dart';
 import 'package:lume/common/strings/profile_strings.dart';
 import 'package:lume/core/analytics/analytics.dart';
+import 'package:lume/layers/domain/usecases/get_daily_teaser_status.dart';
 import 'package:lume/layers/domain/usecases/get_profile.dart';
+import 'package:lume/layers/domain/usecases/open_notification_settings.dart';
+import 'package:lume/layers/domain/usecases/set_daily_teaser_enabled.dart';
 import 'package:lume/layers/domain/usecases/sign_out.dart';
 import 'package:lume/layers/presentation/screens/profile/profile_event.dart';
 import 'package:lume/layers/presentation/screens/profile/profile_state.dart';
@@ -10,17 +14,29 @@ import 'package:lume/layers/presentation/shared/auth_messages.dart';
 
 @injectable
 final class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
-  ProfileBloc(this._getProfile, this._signOut, this._analytics)
-    : super(const ProfileState()) {
+  ProfileBloc(
+    this._getProfile,
+    this._signOut,
+    this._analytics,
+    this._getDailyTeaserStatus,
+    this._setDailyTeaserEnabled,
+    this._openNotificationSettings,
+  ) : super(const ProfileState()) {
     on<ProfileStarted>(_onStarted);
     on<ProfileSignOutPressed>(_onSignOutPressed);
     on<ProfilePersonalInfoPressed>(_onPersonalInfoPressed);
     on<ProfileNavigationHandled>(_onNavigationHandled);
+    on<ProfileTeaserToggled>(_onTeaserToggled);
+    on<ProfileTeaserSettingsPressed>(_onTeaserSettingsPressed);
+    on<ProfileTeaserRefreshed>(_onTeaserRefreshed);
   }
 
   final IGetProfile _getProfile;
   final ISignOut _signOut;
   final IAnalytics _analytics;
+  final IGetDailyTeaserStatus _getDailyTeaserStatus;
+  final ISetDailyTeaserEnabled _setDailyTeaserEnabled;
+  final IOpenNotificationSettings _openNotificationSettings;
 
   Future<void> _onStarted(
     ProfileStarted event,
@@ -35,7 +51,8 @@ final class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     );
     try {
       final profile = await _getProfile(forceRefresh: event.forceRefresh);
-      emit(ProfileState.fromDomain(profile));
+      emit(ProfileState.fromDomain(profile).copyWith(teaser: state.teaser));
+      await _refreshTeaser(emit);
     } on Object {
       emit(
         state.copyWith(
@@ -69,6 +86,50 @@ final class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         ),
       );
     }
+  }
+
+  /// Best effort: if it cannot be read the card stays as it was.
+  Future<void> _refreshTeaser(Emitter<ProfileState> emit) async {
+    try {
+      emit(state.copyWith(teaser: await _getDailyTeaserStatus()));
+    } on Object {
+      // Keep the previous toggle state.
+    }
+  }
+
+  Future<void> _onTeaserRefreshed(
+    ProfileTeaserRefreshed event,
+    Emitter<ProfileState> emit,
+  ) async {
+    if (state.isUpdatingTeaser) return;
+    await _refreshTeaser(emit);
+  }
+
+  Future<void> _onTeaserToggled(
+    ProfileTeaserToggled event,
+    Emitter<ProfileState> emit,
+  ) async {
+    if (!state.canToggleTeaser) return;
+    emit(state.copyWith(isUpdatingTeaser: true, clearError: true));
+    try {
+      final result = await _setDailyTeaserEnabled(enabled: event.enabled);
+      emit(state.copyWith(teaser: result, isUpdatingTeaser: false));
+    } on Object {
+      emit(
+        state.copyWith(
+          isUpdatingTeaser: false,
+          errorMessage: curiosityTeaserUpdateError,
+        ),
+      );
+      await _refreshTeaser(emit);
+    }
+  }
+
+  Future<void> _onTeaserSettingsPressed(
+    ProfileTeaserSettingsPressed event,
+    Emitter<ProfileState> emit,
+  ) async {
+    await _openNotificationSettings();
   }
 
   void _onPersonalInfoPressed(

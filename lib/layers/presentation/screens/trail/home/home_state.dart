@@ -83,6 +83,8 @@ final class HomeState {
     this.selectedTrailId,
     this.curiosity,
     this.pendingCuriosityDialog = false,
+    this.pendingPushPrompt = false,
+    this.isHandlingPushPrompt = false,
   });
 
   final HomeStatus status;
@@ -105,9 +107,25 @@ final class HomeState {
   /// The page clears it via `HomeCuriosityDialogHandled`.
   final bool pendingCuriosityDialog;
 
-  /// Whether the page may present the dialog right now.
+  /// True on the first Home open, until the notification pre-permission
+  /// dialog is answered. Cleared by the bloc once the answer is processed.
+  final bool pendingPushPrompt;
+
+  /// The answer is being processed (OS prompt, registration): the dialog is
+  /// gone but the queue is still held.
+  final bool isHandlingPushPrompt;
+
+  /// Whether the page may present the notification dialog right now.
+  bool get shouldShowPushPrompt =>
+      pendingPushPrompt && !isHandlingPushPrompt && status == HomeStatus.ready;
+
+  /// Whether the page may present the curiosity dialog right now. It queues
+  /// behind the notification dialog so the two never overlap.
   bool get shouldShowCuriosityDialog =>
-      pendingCuriosityDialog && curiosity != null && status == HomeStatus.ready;
+      pendingCuriosityDialog &&
+      !pendingPushPrompt &&
+      curiosity != null &&
+      status == HomeStatus.ready;
 
   HomeState copyWith({
     HomeStatus? status,
@@ -119,6 +137,8 @@ final class HomeState {
     bool clearSelectedTrail = false,
     CuriosityDomain? curiosity,
     bool? pendingCuriosityDialog,
+    bool? pendingPushPrompt,
+    bool? isHandlingPushPrompt,
   }) {
     return HomeState(
       status: status ?? this.status,
@@ -131,6 +151,8 @@ final class HomeState {
       curiosity: curiosity ?? this.curiosity,
       pendingCuriosityDialog:
           pendingCuriosityDialog ?? this.pendingCuriosityDialog,
+      pendingPushPrompt: pendingPushPrompt ?? this.pendingPushPrompt,
+      isHandlingPushPrompt: isHandlingPushPrompt ?? this.isHandlingPushPrompt,
     );
   }
 
@@ -143,7 +165,9 @@ final class HomeState {
       other.errorMessage == errorMessage &&
       other.selectedTrailId == selectedTrailId &&
       other.curiosity == curiosity &&
-      other.pendingCuriosityDialog == pendingCuriosityDialog;
+      other.pendingCuriosityDialog == pendingCuriosityDialog &&
+      other.pendingPushPrompt == pendingPushPrompt &&
+      other.isHandlingPushPrompt == isHandlingPushPrompt;
 
   @override
   int get hashCode => Object.hash(
@@ -154,5 +178,7 @@ final class HomeState {
     selectedTrailId,
     curiosity,
     pendingCuriosityDialog,
+    pendingPushPrompt,
+    isHandlingPushPrompt,
   );
 }
