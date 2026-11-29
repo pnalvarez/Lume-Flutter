@@ -23,7 +23,8 @@ CREATE POLICY "Users manage own user_curiosities"
   WITH CHECK (user_id = auth.uid());
 
 -- The curiosity assigned to a user for a (client-local) day.
-CREATE TABLE IF NOT EXISTS public.daily_curiosities (
+-- NOT named daily_curiosities: that name is taken in production by the legacy daily-curiosity feature.
+CREATE TABLE IF NOT EXISTS public.daily_curiosity_assignments (
   user_id       uuid NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
   day           date NOT NULL,
   curiosity_id  uuid NOT NULL REFERENCES public.curiosities (id) ON DELETE CASCADE,
@@ -34,17 +35,17 @@ CREATE TABLE IF NOT EXISTS public.daily_curiosities (
   PRIMARY KEY (user_id, day)
 );
 
-ALTER TABLE public.daily_curiosities ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.daily_curiosity_assignments ENABLE ROW LEVEL SECURITY;
 
 -- Read-only for users; every write goes through the SECURITY DEFINER functions below.
-DROP POLICY IF EXISTS "Users read own daily_curiosities" ON public.daily_curiosities;
-CREATE POLICY "Users read own daily_curiosities"
-  ON public.daily_curiosities
+DROP POLICY IF EXISTS "Users read own daily_curiosity_assignments" ON public.daily_curiosity_assignments;
+CREATE POLICY "Users read own daily_curiosity_assignments"
+  ON public.daily_curiosity_assignments
   FOR SELECT
   TO authenticated
   USING (user_id = auth.uid());
 
-REVOKE INSERT, UPDATE, DELETE ON public.daily_curiosities FROM authenticated, anon;
+REVOKE INSERT, UPDATE, DELETE ON public.daily_curiosity_assignments FROM authenticated, anon;
 
 -- Shared selection: random unseen active curiosity; once everything is seen,
 -- random among the 25% least recently seen. Never empty while an active curiosity exists.
@@ -109,7 +110,7 @@ DECLARE
   v_assigned uuid;
 BEGIN
   SELECT d.curiosity_id INTO v_assigned
-  FROM daily_curiosities d
+  FROM daily_curiosity_assignments d
   WHERE d.user_id = p_user_id AND d.day = v_day;
 
   IF v_assigned IS NOT NULL THEN
@@ -122,12 +123,12 @@ BEGIN
   END IF;
 
   -- A concurrent caller may win the insert; we then read back its row.
-  INSERT INTO daily_curiosities (user_id, day, curiosity_id)
+  INSERT INTO daily_curiosity_assignments (user_id, day, curiosity_id)
   VALUES (p_user_id, v_day, v_pick)
   ON CONFLICT (user_id, day) DO NOTHING;
 
   SELECT d.curiosity_id INTO v_assigned
-  FROM daily_curiosities d
+  FROM daily_curiosity_assignments d
   WHERE d.user_id = p_user_id AND d.day = v_day;
 
   RETURN v_assigned;
@@ -160,7 +161,7 @@ BEGIN
 
   RETURN QUERY
   SELECT c.id, c.image_url, c.title, c.content, c.teaser, (d.opened_at IS NOT NULL)
-  FROM daily_curiosities d
+  FROM daily_curiosity_assignments d
   JOIN curiosities c ON c.id = d.curiosity_id
   WHERE d.user_id = v_uid AND d.day = v_day;
 END;
@@ -184,7 +185,7 @@ BEGIN
   ON CONFLICT (user_id, curiosity_id)
   DO UPDATE SET seen = true, seen_at = now();
 
-  UPDATE daily_curiosities
+  UPDATE daily_curiosity_assignments
   SET opened_at = now()
   WHERE user_id = v_uid AND curiosity_id = p_curiosity_id AND opened_at IS NULL;
 END;
