@@ -50,4 +50,33 @@ void main() {
     expect(find.text('Title'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('is 70% of the screen height and scrolls long content', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _wrap(
+        CuriosityDialog(
+          title: 'Title',
+          paragraph: List.filled(80, 'Long paragraph text.').join(' '),
+          closeLabel: 'Close',
+          onClose: () {},
+        ),
+      ),
+    );
+
+    final size = tester.getSize(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.byType(ClipRRect),
+      ),
+    );
+    expect(size.height, closeTo(800 * 0.7, 0.01));
+    expect(find.byType(SingleChildScrollView), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
