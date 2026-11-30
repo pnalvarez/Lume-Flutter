@@ -17,13 +17,13 @@ const _demoImageUrl =
 
 CuriosityDialog _dialog({String? imageUrl, String paragraph = _paragraph}) =>
     CuriosityDialog(
-  eyebrow: trailHomeCuriosityEyebrow,
-  title: _title,
-  paragraph: paragraph,
-  imageUrl: imageUrl,
-  closeLabel: trailHomeCuriosityClose,
-  onClose: () {},
-);
+      eyebrow: trailHomeCuriosityEyebrow,
+      title: _title,
+      paragraph: paragraph,
+      imageUrl: imageUrl,
+      closeLabel: trailHomeCuriosityClose,
+      onClose: () {},
+    );
 
 @widgetbook.UseCase(
   path: '[Lume]/[Screens]/Curiosity Dialog',
