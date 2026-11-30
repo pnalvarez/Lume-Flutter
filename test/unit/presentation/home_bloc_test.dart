@@ -38,9 +38,11 @@ class _Profile implements IGetProfile {
 class _Daily implements IGetDailyCuriosity {
   CuriosityDomain? result;
   Object? error;
+  var calls = 0;
 
   @override
   Future<CuriosityDomain?> call({DateTime? now}) async {
+    calls++;
     if (error != null) throw error!;
     return result;
   }
@@ -112,7 +114,7 @@ void main() {
   group('daily curiosity flag off', () {
     setUp(() => remoteConfig.dailyCuriosity = false);
 
-    test('hides the row, dialog and push prompt, and never assigns', () async {
+    test('hides the row, dialog and push prompt, and never fetches', () async {
       daily.result = _curiosity();
       final bloc = build()..add(const HomeStarted());
       await bloc.stream.firstWhere((s) => s.status == HomeStatus.ready);
@@ -122,6 +124,7 @@ void main() {
       expect(bloc.state.curiosityRow, isNull);
       expect(bloc.state.shouldShowCuriosityDialog, isFalse);
       expect(bloc.state.shouldShowPushPrompt, isFalse);
+      expect(daily.calls, 0);
       expect(prompt.events, isEmpty);
       await bloc.close();
     });
