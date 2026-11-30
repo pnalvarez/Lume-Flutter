@@ -86,7 +86,8 @@ class FakePushDeviceRepository implements IPushDeviceRepository {
   NotificationPermission? permissionAfterRequest;
 
   final refresh = StreamController<void>.broadcast();
-  final taps = StreamController<void>.broadcast();
+  final taps = StreamController<int?>.broadcast();
+  final foreground = StreamController<int?>.broadcast();
 
   @override
   Future<bool> requestPermission() async {
@@ -137,7 +138,10 @@ class FakePushDeviceRepository implements IPushDeviceRepository {
   Stream<void> watchTokenRefresh() => refresh.stream;
 
   @override
-  Stream<void> watchNotificationTaps() => taps.stream;
+  Stream<int?> watchNotificationTaps() => taps.stream;
+
+  @override
+  Stream<int?> watchForegroundPushes() => foreground.stream;
 }
 
 class FakeSystemSettings implements ISystemSettings {

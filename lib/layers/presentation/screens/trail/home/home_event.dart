@@ -38,3 +38,13 @@ final class HomePushPromptAnswered extends HomeEvent {
 
   final bool allow;
 }
+
+/// The notification pre-permission dialog is on screen (analytics only).
+final class HomePushPromptShown extends HomeEvent {
+  const HomePushPromptShown();
+}
+
+/// The curiosity dialog is on screen (analytics only).
+final class HomeCuriosityDialogShown extends HomeEvent {
+  const HomeCuriosityDialogShown();
+}

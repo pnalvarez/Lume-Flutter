@@ -63,8 +63,8 @@ Deno.serve(async (req) => {
   if (claimed.error) return json({ error: claimed.error.message, step: "claim" }, 500);
 
   const jobs: PushJob[] = (claimed.data ?? []).map((
-    r: { token: string; title: string; teaser: string; day: string },
-  ) => ({ token: r.token, title: r.title, teaser: r.teaser, day: r.day }));
+    r: { token: string; title: string; teaser: string; day: string; attempt: number },
+  ) => ({ token: r.token, title: r.title, teaser: r.teaser, day: r.day, attempt: r.attempt }));
 
   if (jobs.length === 0) {
     return json({ assigned: assigned.data, claimed: 0, sent: 0, failedTokens: [], deleted: 0 });

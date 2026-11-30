@@ -12,6 +12,7 @@ import 'package:lume/layers/presentation/screens/profile/profile_bloc.dart';
 import 'package:lume/layers/presentation/screens/profile/profile_event.dart';
 import 'package:lume/layers/presentation/screens/profile/profile_state.dart';
 import '../../helpers/fake_analytics.dart';
+import '../../helpers/fake_curiosity_analytics.dart';
 
 class _GetProfile implements IGetProfile {
   ProfileDomain result = const ProfileDomain(
@@ -86,6 +87,7 @@ void main() {
   late _GetProfile getProfile;
   late _SignOut signOut;
   late _TeaserStatus teaserStatus;
+  late FakeCuriosityAnalytics curiosityAnalytics;
   late _SetTeaser setTeaser;
   late _OpenSettings openSettings;
 
@@ -95,6 +97,7 @@ void main() {
     teaserStatus = _TeaserStatus();
     setTeaser = _SetTeaser();
     openSettings = _OpenSettings();
+    curiosityAnalytics = FakeCuriosityAnalytics();
   });
 
   ProfileBloc buildBloc({FakeAnalytics? analytics}) => ProfileBloc(
@@ -104,7 +107,33 @@ void main() {
     teaserStatus,
     setTeaser,
     openSettings,
+    curiosityAnalytics,
   );
+
+  group('daily teaser analytics', () {
+    test('logs push_setting_changed after a successful toggle', () async {
+      final bloc = buildBloc();
+      bloc.emit(bloc.state.copyWith(teaser: DailyTeaserStatus.disabled));
+
+      bloc.add(const ProfileTeaserToggled(enabled: true));
+      await bloc.stream.firstWhere((s) => s.teaserOn);
+
+      expect(curiosityAnalytics.calls, ['settingChanged:true']);
+      await bloc.close();
+    });
+
+    test('logs nothing when the update fails', () async {
+      final bloc = buildBloc();
+      bloc.emit(bloc.state.copyWith(teaser: DailyTeaserStatus.disabled));
+      setTeaser.error = StateError('offline');
+
+      bloc.add(const ProfileTeaserToggled(enabled: true));
+      await bloc.stream.firstWhere((s) => s.errorMessage != null);
+
+      expect(curiosityAnalytics.calls, isEmpty);
+      await bloc.close();
+    });
+  });
 
   group('daily teaser', () {
     test('loads the toggle state with the profile', () async {

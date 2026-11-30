@@ -4,12 +4,12 @@ import { buildMessage, isInvalidTokenError, sendAll } from "./fcm.ts";
 
 const sa = { project_id: "p", client_email: "x@p.iam", private_key: "" };
 
-Deno.test("buildMessage uses the teaser as body and carries only the day", () => {
-  const m = buildMessage({ token: "t", title: "T", teaser: "tease", day: "2026-11-28" }) as {
+Deno.test("buildMessage uses the teaser as body and carries the day and attempt", () => {
+  const m = buildMessage({ token: "t", title: "T", teaser: "tease", day: "2026-11-28", attempt: 2 }) as {
     message: { notification: { body: string }; data: Record<string, string> };
   };
   assertEquals(m.message.notification.body, "tease");
-  assertEquals(m.message.data, { day: "2026-11-28" });
+  assertEquals(m.message.data, { day: "2026-11-28", attempt: "2" });
 });
 
 Deno.test("isInvalidTokenError only flags dead tokens", () => {
@@ -66,7 +66,7 @@ Deno.test("sendAll reports failed and invalid tokens", () => {
   }) as unknown as typeof fetch;
 
   return sendAll(
-    ["ok", "dead", "flaky", "wrong-project", "malformed"].map((token) => ({ token, title: "t", teaser: "b", day: "d" })),
+    ["ok", "dead", "flaky", "wrong-project", "malformed"].map((token) => ({ token, title: "t", teaser: "b", day: "d", attempt: 1 })),
     sa,
     "at",
     fake,

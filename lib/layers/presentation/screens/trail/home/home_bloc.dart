@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:lume/common/strings/trail_strings.dart';
+import 'package:lume/core/analytics/curiosity_analytics.dart';
 import 'package:lume/layers/domain/helpers/trail_progress_calculator.dart';
 import 'package:lume/layers/domain/models/game/game_trail_domain.dart';
 import 'package:lume/layers/domain/models/profile/profile_domain.dart';
@@ -33,13 +34,16 @@ final class HomeBloc extends Bloc<HomeEvent, HomeState> {
     this._getNotificationPermission,
     this._requestPushPermission,
     this._registerPushDevice,
+    this._analytics,
   ) : super(const HomeState()) {
     on<HomeStarted>(_onStarted);
     on<HomeCuriosityPressed>(_onCuriosityPressed);
     on<HomeTrailPressed>(_onTrailPressed);
     on<HomeNavigationHandled>(_onNavigationHandled);
     on<HomeCuriosityDialogHandled>(_onCuriosityDialogHandled);
+    on<HomePushPromptShown>(_onPushPromptShown);
     on<HomePushPromptAnswered>(_onPushPromptAnswered);
+    on<HomeCuriosityDialogShown>(_onCuriosityDialogShown);
   }
 
   final IGetGameTrails _getGameTrails;
@@ -53,6 +57,10 @@ final class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final IGetNotificationPermission _getNotificationPermission;
   final IRequestPushPermission _requestPushPermission;
   final IRegisterPushDevice _registerPushDevice;
+  final ICuriosityAnalytics _analytics;
+
+  /// The next dialog was asked for by tapping the Home card.
+  var _openedFromCard = false;
 
   Future<void> _onStarted(HomeStarted event, Emitter<HomeState> emit) async {
     emit(state.copyWith(status: HomeStatus.loading, clearError: true));
@@ -116,6 +124,10 @@ final class HomeBloc extends Bloc<HomeEvent, HomeState> {
     emit(state.copyWith(pendingPushPrompt: true));
   }
 
+  void _onPushPromptShown(HomePushPromptShown event, Emitter<HomeState> emit) {
+    _analytics.pushPromptShown();
+  }
+
   Future<void> _onPushPromptAnswered(
     HomePushPromptAnswered event,
     Emitter<HomeState> emit,
@@ -125,8 +137,13 @@ final class HomeBloc extends Bloc<HomeEvent, HomeState> {
     try {
       // First: whatever happens next, the user is never asked again.
       await _markPushPromptSeen();
-      if (event.allow && await _requestPushPermission()) {
+      if (!event.allow) {
+        _analytics.pushPromptResult(PushPromptResult.notNow);
+      } else if (await _requestPushPermission()) {
+        _analytics.pushPromptResult(PushPromptResult.allowed);
         await _registerPushDevice();
+      } else {
+        _analytics.pushPromptResult(PushPromptResult.systemDenied);
       }
     } on Object {
       // Best effort: the push coordinator registers again on resume.
@@ -158,6 +175,7 @@ final class HomeBloc extends Bloc<HomeEvent, HomeState> {
     Emitter<HomeState> emit,
   ) async {
     final curiosity = state.curiosity;
+    _analytics.curiosityDialogDismissed();
     emit(state.copyWith(pendingCuriosityDialog: false));
     if (curiosity == null || curiosity.opened) return;
     emit(state.copyWith(curiosity: curiosity.copyWith(opened: true)));
@@ -168,11 +186,24 @@ final class HomeBloc extends Bloc<HomeEvent, HomeState> {
     }
   }
 
+  void _onCuriosityDialogShown(
+    HomeCuriosityDialogShown event,
+    Emitter<HomeState> emit,
+  ) {
+    final curiosity = state.curiosity;
+    if (curiosity == null) return;
+    _analytics.curiosityDialogShown(curiosity.id, fromCardTap: _openedFromCard);
+    _openedFromCard = false;
+  }
+
   void _onCuriosityPressed(
     HomeCuriosityPressed event,
     Emitter<HomeState> emit,
   ) {
-    if (state.curiosity == null || state.status != HomeStatus.ready) return;
+    final curiosity = state.curiosity;
+    if (curiosity == null || state.status != HomeStatus.ready) return;
+    _analytics.curiosityCardTapped(curiosity.id);
+    _openedFromCard = true;
     emit(state.copyWith(pendingCuriosityDialog: true));
   }
 

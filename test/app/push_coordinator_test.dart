@@ -4,9 +4,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lume/app/push_coordinator.dart';
 import 'package:lume/layers/domain/usecases/register_push_device.dart';
+import 'package:lume/layers/domain/usecases/watch_foreground_pushes.dart';
 import 'package:lume/layers/domain/usecases/watch_push_notification_taps.dart';
 import 'package:lume/layers/domain/usecases/watch_push_token_refresh.dart';
 
+import '../helpers/fake_curiosity_analytics.dart';
 import '../helpers/fake_push.dart';
 
 void main() {
@@ -16,11 +18,14 @@ void main() {
   late StreamController<void> auth;
   late bool signedIn;
   late int homeOpened;
+  late FakeCuriosityAnalytics analytics;
 
   PushCoordinator build() => PushCoordinator(
     registerPushDevice: RegisterPushDevice(repository),
     watchTokenRefresh: WatchPushTokenRefresh(repository),
     watchNotificationTaps: WatchPushNotificationTaps(repository),
+    watchForegroundPushes: WatchForegroundPushes(repository),
+    analytics: analytics,
     authSessionChanges: auth.stream,
     hasSession: () => signedIn,
     onOpenHome: () => homeOpened++,
@@ -31,6 +36,7 @@ void main() {
     auth = StreamController<void>.broadcast();
     signedIn = true;
     homeOpened = 0;
+    analytics = FakeCuriosityAnalytics();
   });
 
   Future<void> settle() => Future<void>.delayed(Duration.zero);
@@ -87,12 +93,41 @@ void main() {
   test('opens Home when a notification is tapped', () async {
     final sut = build()..start();
 
-    repository.taps.add(null);
+    repository.taps.add(1);
     await settle();
 
     expect(homeOpened, 1);
     await sut.dispose();
   });
+
+  test(
+    'reports push_opened with the attempt when a notification is tapped',
+    () async {
+      final sut = build()..start();
+
+      repository.taps.add(2);
+      await settle();
+
+      expect(analytics.calls, ['pushOpened:2']);
+      expect(homeOpened, 1);
+      await sut.dispose();
+    },
+  );
+
+  test(
+    'reports push_received for foreground pushes, without opening Home',
+    () async {
+      final sut = build()..start();
+
+      repository.foreground.add(3);
+      repository.foreground.add(null);
+      await settle();
+
+      expect(analytics.calls, ['pushReceived:3', 'pushReceived:null']);
+      expect(homeOpened, 0);
+      await sut.dispose();
+    },
+  );
 
   test('overlapping triggers each run a sync in order', () async {
     final sut = build()..start();
@@ -111,7 +146,7 @@ void main() {
     await settle();
     await sut.dispose();
 
-    repository.taps.add(null);
+    repository.taps.add(1);
     repository.refresh.add(null);
     await settle();
 

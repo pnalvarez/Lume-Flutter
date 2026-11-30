@@ -1,5 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../helpers/fake_curiosity_analytics.dart';
 import 'package:lume/layers/domain/helpers/trail_progress_calculator.dart';
 import 'package:lume/layers/domain/models/curiosity/curiosity_domain.dart';
 import 'package:lume/layers/domain/models/game/game_trail_domain.dart';
@@ -68,6 +69,7 @@ void main() {
   late _Daily daily;
   late _Mark mark;
   late FakePushPrompt prompt;
+  late FakeCuriosityAnalytics analytics;
 
   HomeBloc build() => HomeBloc(
     _Trails(),
@@ -81,10 +83,12 @@ void main() {
     prompt.getPermission,
     prompt.request,
     prompt.register,
+    analytics,
   );
 
   setUp(() {
     daily = _Daily();
+    analytics = FakeCuriosityAnalytics();
     mark = _Mark();
     // Existing tests are about the curiosity dialog: skip the prompt.
     prompt = FakePushPrompt(seen: true);
@@ -330,5 +334,74 @@ void main() {
       await bloc.stream.firstWhere((s) => !s.pendingPushPrompt);
       await bloc.close();
     });
+  });
+
+  group('analytics', () {
+    test('logs the prompt shown and each possible answer', () async {
+      for (final (allow, grant, expected) in [
+        (false, true, 'pushPromptResult:not_now'),
+        (true, true, 'pushPromptResult:allowed'),
+        (true, false, 'pushPromptResult:system_denied'),
+      ]) {
+        analytics = FakeCuriosityAnalytics();
+        prompt = FakePushPrompt(grantOnRequest: grant);
+        final bloc = build()..add(const HomeStarted());
+        await bloc.stream.firstWhere((s) => s.pendingPushPrompt);
+
+        bloc
+          ..add(const HomePushPromptShown())
+          ..add(HomePushPromptAnswered(allow: allow));
+        await bloc.stream.firstWhere((s) => !s.pendingPushPrompt);
+
+        expect(analytics.calls, ['pushPromptShown', expected]);
+        await bloc.close();
+      }
+    });
+
+    test('logs no result when the OS prompt throws', () async {
+      prompt = FakePushPrompt()..requestError = StateError('boom');
+      final bloc = build()..add(const HomeStarted());
+      await bloc.stream.firstWhere((s) => s.pendingPushPrompt);
+
+      bloc.add(const HomePushPromptAnswered(allow: true));
+      await bloc.stream.firstWhere((s) => !s.pendingPushPrompt);
+
+      expect(analytics.calls, isEmpty);
+      await bloc.close();
+    });
+
+    test('logs shown/dismissed for the auto dialog as an app open', () async {
+      daily.result = _curiosity();
+      final bloc = build()..add(const HomeStarted());
+      await bloc.stream.firstWhere((s) => s.shouldShowCuriosityDialog);
+
+      bloc
+        ..add(const HomeCuriosityDialogShown())
+        ..add(const HomeCuriosityDialogHandled());
+      await bloc.stream.firstWhere((s) => !s.pendingCuriosityDialog);
+
+      expect(analytics.calls, ['dialogShown:c1:card=false', 'dialogDismissed']);
+      await bloc.close();
+    });
+
+    test(
+      'card tap logs the tap and marks the next dialog as a card open',
+      () async {
+        daily.result = _curiosity();
+        final bloc = build()..add(const HomeStarted());
+        await bloc.stream.firstWhere((s) => s.shouldShowCuriosityDialog);
+        bloc.add(const HomeCuriosityDialogHandled());
+        await bloc.stream.firstWhere((s) => !s.pendingCuriosityDialog);
+        analytics.calls.clear();
+
+        bloc.add(const HomeCuriosityPressed());
+        await bloc.stream.firstWhere((s) => s.pendingCuriosityDialog);
+        bloc.add(const HomeCuriosityDialogShown());
+        await Future<void>.delayed(Duration.zero);
+
+        expect(analytics.calls, ['cardTapped:c1', 'dialogShown:c1:card=true']);
+        await bloc.close();
+      },
+    );
   });
 }

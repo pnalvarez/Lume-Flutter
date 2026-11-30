@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:lume/core/analytics/curiosity_analytics.dart';
 import 'package:lume/layers/domain/usecases/register_push_device.dart';
+import 'package:lume/layers/domain/usecases/watch_foreground_pushes.dart';
 import 'package:lume/layers/domain/usecases/watch_push_notification_taps.dart';
 import 'package:lume/layers/domain/usecases/watch_push_token_refresh.dart';
 
@@ -12,6 +14,7 @@ import 'package:lume/layers/domain/usecases/watch_push_token_refresh.dart';
 /// - Re-registers when the FCM token rotates and when the app returns to the
 ///   foreground (picks up a changed device timezone).
 /// - Opens Home when a notification is tapped.
+/// - Reports `push_received` / `push_opened` (with the push `attempt`).
 ///
 /// Logout removal lives in the `SignOut` use case (it needs the live JWT).
 class PushCoordinator with WidgetsBindingObserver {
@@ -19,12 +22,16 @@ class PushCoordinator with WidgetsBindingObserver {
     required IRegisterPushDevice registerPushDevice,
     required IWatchPushTokenRefresh watchTokenRefresh,
     required IWatchPushNotificationTaps watchNotificationTaps,
+    required IWatchForegroundPushes watchForegroundPushes,
+    required ICuriosityAnalytics analytics,
     required Stream<void> authSessionChanges,
     required bool Function() hasSession,
     required VoidCallback onOpenHome,
   }) : _register = registerPushDevice,
        _watchTokenRefresh = watchTokenRefresh,
        _watchNotificationTaps = watchNotificationTaps,
+       _watchForegroundPushes = watchForegroundPushes,
+       _analytics = analytics,
        _authSessionChanges = authSessionChanges,
        _hasSession = hasSession,
        _onOpenHome = onOpenHome;
@@ -32,6 +39,8 @@ class PushCoordinator with WidgetsBindingObserver {
   final IRegisterPushDevice _register;
   final IWatchPushTokenRefresh _watchTokenRefresh;
   final IWatchPushNotificationTaps _watchNotificationTaps;
+  final IWatchForegroundPushes _watchForegroundPushes;
+  final ICuriosityAnalytics _analytics;
   final Stream<void> _authSessionChanges;
   final bool Function() _hasSession;
   final VoidCallback _onOpenHome;
@@ -46,7 +55,17 @@ class PushCoordinator with WidgetsBindingObserver {
     _subscriptions
       ..add(_authSessionChanges.listen((_) => _sync()))
       ..add(_watchTokenRefresh().listen((_) => _sync()))
-      ..add(_watchNotificationTaps().listen((_) => _onOpenHome()));
+      ..add(
+        _watchNotificationTaps().listen((attempt) {
+          _analytics.pushOpened(attempt: attempt);
+          _onOpenHome();
+        }),
+      )
+      ..add(
+        _watchForegroundPushes().listen(
+          (attempt) => _analytics.pushReceived(attempt: attempt),
+        ),
+      );
     WidgetsBinding.instance.addObserver(this);
     _sync();
   }

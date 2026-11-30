@@ -39,5 +39,8 @@ final class PushDeviceRepository implements IPushDeviceRepository {
   Stream<void> watchTokenRefresh() => _dataSource.watchTokenRefresh();
 
   @override
-  Stream<void> watchNotificationTaps() => _dataSource.watchNotificationTaps();
+  Stream<int?> watchNotificationTaps() => _dataSource.watchNotificationTaps();
+
+  @override
+  Stream<int?> watchForegroundPushes() => _dataSource.watchForegroundPushes();
 }

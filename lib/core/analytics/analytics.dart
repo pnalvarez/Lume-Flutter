@@ -142,6 +142,32 @@ abstract final class AnalyticsEvents {
 
   /// Fired when the unlock snackbar/toast is actually shown to the user.
   static const achievementUnlockShown = 'achievement_unlock_shown';
+
+  // ── Curiosity of the Day (see docs/analytics-curiosity.md) ──────────────
+
+  /// Fired when the notification pre-permission dialog appears.
+  static const pushPromptShown = 'push_prompt_shown';
+
+  /// Fired when the user answers the pre-permission dialog.
+  static const pushPromptResult = 'push_prompt_result';
+
+  /// Fired when the daily curiosity dialog appears.
+  static const curiosityDialogShown = 'curiosity_dialog_shown';
+
+  /// Fired when the daily curiosity dialog is closed.
+  static const curiosityDialogDismissed = 'curiosity_dialog_dismissed';
+
+  /// Fired when the Home curiosity card is tapped.
+  static const curiosityCardTapped = 'curiosity_card_tapped';
+
+  /// Fired when a teaser push arrives while the app is in the foreground.
+  static const pushReceived = 'push_received';
+
+  /// Fired when the user taps a teaser push.
+  static const pushOpened = 'push_opened';
+
+  /// Fired when the Settings daily teaser toggle changes.
+  static const pushSettingChanged = 'push_setting_changed';
 }
 
 /// Shared Analytics parameter keys (no PII).
@@ -202,6 +228,26 @@ abstract final class AnalyticsParams {
 
   /// Chips that were active before a full filter clear.
   static const previousFilterCount = 'previous_filter_count';
+
+  // ── Curiosity of the Day ────────────────────────────────────────────────
+
+  /// `allowed` / `not_now` / `system_denied` (see [PushPromptResult]).
+  static const result = 'result';
+
+  /// Id of the daily curiosity (not a user id).
+  static const curiosityId = 'curiosity_id';
+
+  /// `app_open` / `push` (see [CuriositySource]).
+  static const source = 'source';
+
+  /// Whole seconds the curiosity dialog stayed open.
+  static const secondsOpen = 'seconds_open';
+
+  /// Which push of the day (1 to 3).
+  static const attempt = 'attempt';
+
+  /// `1` / `0`: the Settings toggle state after the change.
+  static const enabled = 'enabled';
 }
 
 /// No-op client for unsupported platforms / failed install.

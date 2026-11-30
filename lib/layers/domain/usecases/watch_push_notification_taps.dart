@@ -2,7 +2,7 @@ import 'package:injectable/injectable.dart';
 import 'package:lume/layers/domain/repository/push_device_repository.dart';
 
 abstract interface class IWatchPushNotificationTaps {
-  Stream<void> call();
+  Stream<int?> call();
 }
 
 @Injectable(as: IWatchPushNotificationTaps)
@@ -12,5 +12,5 @@ class WatchPushNotificationTaps implements IWatchPushNotificationTaps {
   final IPushDeviceRepository _repository;
 
   @override
-  Stream<void> call() => _repository.watchNotificationTaps();
+  Stream<int?> call() => _repository.watchNotificationTaps();
 }

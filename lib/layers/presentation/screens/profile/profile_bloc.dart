@@ -3,6 +3,7 @@ import 'package:injectable/injectable.dart';
 import 'package:lume/common/strings/curiosity_strings.dart';
 import 'package:lume/common/strings/profile_strings.dart';
 import 'package:lume/core/analytics/analytics.dart';
+import 'package:lume/core/analytics/curiosity_analytics.dart';
 import 'package:lume/layers/domain/usecases/get_daily_teaser_status.dart';
 import 'package:lume/layers/domain/usecases/get_profile.dart';
 import 'package:lume/layers/domain/usecases/open_notification_settings.dart';
@@ -21,6 +22,7 @@ final class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     this._getDailyTeaserStatus,
     this._setDailyTeaserEnabled,
     this._openNotificationSettings,
+    this._curiosityAnalytics,
   ) : super(const ProfileState()) {
     on<ProfileStarted>(_onStarted);
     on<ProfileSignOutPressed>(_onSignOutPressed);
@@ -37,6 +39,7 @@ final class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final IGetDailyTeaserStatus _getDailyTeaserStatus;
   final ISetDailyTeaserEnabled _setDailyTeaserEnabled;
   final IOpenNotificationSettings _openNotificationSettings;
+  final ICuriosityAnalytics _curiosityAnalytics;
 
   Future<void> _onStarted(
     ProfileStarted event,
@@ -114,6 +117,7 @@ final class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     try {
       final result = await _setDailyTeaserEnabled(enabled: event.enabled);
       emit(state.copyWith(teaser: result, isUpdatingTeaser: false));
+      _curiosityAnalytics.pushSettingChanged(enabled: event.enabled);
     } on Object {
       emit(
         state.copyWith(

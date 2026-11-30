@@ -38,6 +38,11 @@ abstract interface class IPushDeviceRepository {
   Stream<void> watchTokenRefresh();
 
   /// Emits when the user taps a push notification while the app is open in
-  /// the background.
-  Stream<void> watchNotificationTaps();
+  /// the background. The value is the push `attempt` (1 to 3), or `null`
+  /// when the payload did not carry a valid one.
+  Stream<int?> watchNotificationTaps();
+
+  /// Emits when a push arrives while the app is in the foreground, with the
+  /// same `attempt` semantics as [watchNotificationTaps].
+  Stream<int?> watchForegroundPushes();
 }

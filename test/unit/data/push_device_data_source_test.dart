@@ -357,7 +357,7 @@ void main() {
     'exposes token refresh and notification taps from the push service',
     () async {
       final refreshes = <void>[];
-      final taps = <void>[];
+      final taps = <int?>[];
       sut.watchTokenRefresh().listen(refreshes.add);
       sut.watchNotificationTaps().listen(taps.add);
 
@@ -366,9 +366,26 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(refreshes, hasLength(1));
-      expect(taps, hasLength(1));
+      expect(taps, [null]);
     },
   );
+
+  test('reads the push attempt from the data payload (1 to 3 only)', () async {
+    final taps = <int?>[];
+    final foreground = <int?>[];
+    sut.watchNotificationTaps().listen(taps.add);
+    sut.watchForegroundPushes().listen(foreground.add);
+
+    for (final attempt in ['1', '3', '0', '4', 'x']) {
+      push.taps.add(PushMessage(data: {'attempt': attempt}));
+      push.foreground.add(PushMessage(data: {'attempt': attempt}));
+    }
+    push.foreground.add(const PushMessage(data: {'day': '2026-11-28'}));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(taps, [1, 3, null, null, null]);
+    expect(foreground, [1, 3, null, null, null, null]);
+  });
 
   group('permission', () {
     test('maps the push service status', () async {
