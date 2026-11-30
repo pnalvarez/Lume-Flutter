@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lume/common/strings/curiosity_strings.dart';
 import 'package:lume/common/strings/profile_strings.dart';
 import 'package:lume/layers/presentation/screens/profile/profile_header.dart';
 import 'package:lume/layers/presentation/screens/profile/profile_level_card.dart';
@@ -10,7 +9,6 @@ import 'package:lume_design_system/atoms/typography/typography.dart' as typ;
 import 'package:lume_design_system/molecules/buttons/lume_button.dart';
 import 'package:lume_design_system/molecules/loaders/display_as_loader.dart';
 import 'package:lume_design_system/molecules/tiles/stat_tile.dart';
-import 'package:lume_design_system/organisms/list_item/list_item.dart';
 
 /// Profile tab chrome. No Bloc, router, or GetIt — safe for Widgetbook.
 class ProfileBody extends StatelessWidget {
@@ -18,18 +16,14 @@ class ProfileBody extends StatelessWidget {
     super.key,
     required this.state,
     required this.onRetry,
-    required this.onPersonalInfoPressed,
+    required this.onSettingsPressed,
     required this.onSignOutPressed,
-    required this.onTeaserToggled,
-    required this.onTeaserSettingsPressed,
   });
 
   final ProfileState state;
   final VoidCallback onRetry;
-  final VoidCallback onPersonalInfoPressed;
+  final VoidCallback onSettingsPressed;
   final VoidCallback onSignOutPressed;
-  final ValueChanged<bool> onTeaserToggled;
-  final VoidCallback onTeaserSettingsPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +47,7 @@ class ProfileBody extends StatelessWidget {
                 displayName: state.displayName,
                 memberSince: state.memberSince,
                 isLoading: state.isLoading,
-                onPersonalInfoPressed: onPersonalInfoPressed,
+                onSettingsPressed: onSettingsPressed,
                 onSignOutPressed: onSignOutPressed,
               ),
             ),
@@ -102,29 +96,6 @@ class ProfileBody extends StatelessWidget {
                       tiles: state.statTiles,
                       isLoading: state.isLoading,
                     ),
-                    if (state.showTeaserCard) ...[
-                      const SizedBox(height: AppSpacings.l),
-                      ListItem(
-                        isExpanded: true,
-                        input: TitleDescriptionTrailingInput(
-                          title: curiosityTeaserToggleTitle,
-                          description: curiosityTeaserToggleSubtitle,
-                          trailing: Switch(
-                            value: state.teaserOn,
-                            onChanged: state.canToggleTeaser
-                                ? onTeaserToggled
-                                : null,
-                          ),
-                          note: state.teaserBlockedBySystem
-                              ? curiosityTeaserBlockedBody
-                              : null,
-                          actionLabel: state.teaserBlockedBySystem
-                              ? curiosityTeaserOpenSettings
-                              : null,
-                          onAction: onTeaserSettingsPressed,
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               },
