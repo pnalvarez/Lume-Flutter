@@ -184,6 +184,49 @@ void main() {
   });
 
   group('ListItem', () {
+    testWidgets('title description trailing shows trailing, note and action', (
+      tester,
+    ) async {
+      var actions = 0;
+      await tester.pumpWidget(
+        _wrap(
+          ListItem(
+            input: TitleDescriptionTrailingInput(
+              title: 'Row title',
+              description: 'Row body',
+              trailing: const Icon(Icons.star, key: Key('trailing')),
+              note: 'Why it is unavailable',
+              actionLabel: 'Do it',
+              onAction: () => actions++,
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Row title'), findsOneWidget);
+      expect(find.text('Row body'), findsOneWidget);
+      expect(find.byKey(const Key('trailing')), findsOneWidget);
+      expect(find.text('Why it is unavailable'), findsOneWidget);
+      await tester.tap(find.text('Do it'));
+      expect(actions, 1);
+    });
+
+    testWidgets('title description trailing hides optional parts', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          ListItem(
+            input: TitleDescriptionTrailingInput(
+              title: 'Only title',
+              actionLabel: 'No callback, so hidden',
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Only title'), findsOneWidget);
+      expect(find.text('No callback, so hidden'), findsNothing);
+    });
+
     testWidgets('renders title and handles tap', (tester) async {
       var tapped = false;
       await tester.pumpWidget(

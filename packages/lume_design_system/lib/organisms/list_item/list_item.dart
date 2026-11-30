@@ -551,6 +551,100 @@ class HeaderChildrenInput extends ListItemInput {
   }
 }
 
+/// Title + optional description with any [trailing] widget (a switch, a badge,
+/// an icon), plus an optional [note] and outlined action underneath.
+///
+/// Business agnostic: callers decide what the trailing control and the note
+/// mean. The row itself is not tappable through the trailing widget; pass
+/// `ListItem.onTap` when the whole card should react.
+class TitleDescriptionTrailingInput extends ListItemInput {
+  TitleDescriptionTrailingInput({
+    required this.title,
+    this.description,
+    this.trailing,
+    this.note,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final String title;
+  final String? description;
+
+  /// Right-aligned control, vertically centered against the text block.
+  final Widget? trailing;
+
+  /// Supporting paragraph below the row (e.g. why a control is unavailable).
+  final String? note;
+
+  /// Outlined, full-width button below [note]; shown only with [onAction].
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget buildContent(BuildContext context) {
+    final traitStyle = ListItemTraitScope.of(context);
+    final hasDescription =
+        description != null && description!.trim().isNotEmpty;
+    final hasNote = note != null && note!.trim().isNotEmpty;
+    final hasAction = actionLabel != null && onAction != null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: typ.body3Semibold.copyWith(
+                      color: traitStyle.titleTextColor,
+                    ),
+                  ),
+                  if (hasDescription) ...[
+                    const SizedBox(height: AppSpacings.xs),
+                    Text(
+                      description!.trim(),
+                      style: typ.body4Light.copyWith(
+                        color: traitStyle.bodyTextColor,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (trailing != null) ...[
+              const SizedBox(width: AppSpacings.m),
+              trailing!,
+            ],
+          ],
+        ),
+        if (hasNote) ...[
+          const SizedBox(height: AppSpacings.m),
+          Text(
+            note!.trim(),
+            style: typ.body4Light.copyWith(color: traitStyle.bodyTextColor),
+          ),
+        ],
+        if (hasAction) ...[
+          const SizedBox(height: AppSpacings.m),
+          LumeButton(
+            label: actionLabel!,
+            type: LumeButtonType.outlined,
+            isExpanded: true,
+            onPressed: onAction,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 /// Escape hatch: wrap any [Widget] as a [ListItem] body.
 class GenericListItemInput extends ListItemInput {
   GenericListItemInput({required this.child});

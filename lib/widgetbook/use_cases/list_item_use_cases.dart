@@ -13,6 +13,7 @@ enum _ListItemVariance {
   titleCaptionTrailing,
   statusCta,
   headerChildren,
+  titleDescriptionTrailing,
 }
 
 @widgetbook.UseCase(
@@ -31,6 +32,8 @@ Widget listItemInteractive(BuildContext context) {
       _ListItemVariance.titleCaptionTrailing => 'Title caption trailing',
       _ListItemVariance.statusCta => 'Status CTA',
       _ListItemVariance.headerChildren => 'Header with children',
+      _ListItemVariance.titleDescriptionTrailing =>
+        'Title description trailing',
     },
     initialOption: _ListItemVariance.iconTitleDescription,
   );
@@ -154,6 +157,11 @@ ListItemInput _inputForVariance({
       progressCaption: '${(progress * 100).round()}%',
       actionLabel: 'Continuar',
       onAction: () {},
+    ),
+    _ListItemVariance.titleDescriptionTrailing => TitleDescriptionTrailingInput(
+      title: title,
+      description: description,
+      trailing: showTrailing ? Switch(value: true, onChanged: (_) {}) : null,
     ),
     _ListItemVariance.headerChildren => HeaderChildrenInput(
       title: title,
@@ -418,6 +426,43 @@ Widget listItemDisabledSelected(BuildContext context) {
         const SizedBox(height: AppSpacings.m),
         ListItem(
           input: TextInput(text: 'Plain text input inside a list item shell.'),
+        ),
+      ],
+    ),
+  );
+}
+
+@widgetbook.UseCase(
+  name: 'Title description trailing',
+  type: ListItem,
+  path: '[Lume]/[Organisms]/ListItem',
+)
+Widget listItemTitleDescriptionTrailing(BuildContext context) {
+  return Scaffold(
+    body: ListView(
+      padding: const EdgeInsets.all(AppSpacings.l),
+      children: [
+        ListItem(
+          isExpanded: true,
+          input: TitleDescriptionTrailingInput(
+            title: 'Title',
+            description: 'Supporting line of copy',
+            trailing: Switch(value: true, onChanged: (_) {}),
+          ),
+        ),
+        const SizedBox(height: AppSpacings.m),
+        ListItem(
+          isExpanded: true,
+          input: TitleDescriptionTrailingInput(
+            title: 'Title',
+            description: 'Supporting line of copy',
+            trailing: const Switch(value: false, onChanged: null),
+            note:
+                'Longer explanation shown under the row, e.g. why the '
+                'control is unavailable.',
+            actionLabel: 'Action',
+            onAction: () {},
+          ),
         ),
       ],
     ),
