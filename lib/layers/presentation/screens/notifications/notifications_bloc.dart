@@ -31,6 +31,7 @@ final class NotificationsBloc
   final IOpenNotificationSettings _openNotificationSettings;
   final ICuriosityAnalytics _curiosityAnalytics;
   final IRemoteConfig _remoteConfig;
+  var _latestToggleId = 0;
 
   Future<void> _onStarted(
     NotificationsStarted event,
@@ -59,23 +60,31 @@ final class NotificationsBloc
     }
   }
 
+  /// Optimistic: the switch moves right away and rolls back if the update
+  /// fails. Each press gets an id so a slow, older response cannot overwrite
+  /// the outcome of a newer press.
   Future<void> _onToggled(
     NotificationsCuriosityToggled event,
     Emitter<NotificationsState> emit,
   ) async {
     if (!state.canToggle) return;
-    emit(state.copyWith(isUpdating: true, clearError: true));
+    final requestId = ++_latestToggleId;
+    emit(state.copyWith(pendingEnabled: event.enabled, clearError: true));
     try {
       final result = await _setDailyTeaserEnabled(enabled: event.enabled);
-      emit(state.copyWith(teaser: result, isUpdating: false));
+      if (requestId != _latestToggleId) return;
+      emit(state.copyWith(teaser: result, clearPending: true));
       if ((result == DailyTeaserStatus.enabled) == event.enabled &&
           result != DailyTeaserStatus.unsupported) {
         _curiosityAnalytics.pushSettingChanged(enabled: event.enabled);
       }
     } on Object {
+      if (requestId != _latestToggleId) return;
+      // Dropping the optimistic value reverts the switch to the last
+      // confirmed state.
       emit(
         state.copyWith(
-          isUpdating: false,
+          clearPending: true,
           errorMessage: curiosityTeaserUpdateError,
         ),
       );
