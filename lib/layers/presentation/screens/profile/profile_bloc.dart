@@ -126,7 +126,10 @@ final class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     try {
       final result = await _setDailyTeaserEnabled(enabled: event.enabled);
       emit(state.copyWith(teaser: result, isUpdatingTeaser: false));
-      _curiosityAnalytics.pushSettingChanged(enabled: event.enabled);
+      if ((result == DailyTeaserStatus.enabled) == event.enabled &&
+          result != DailyTeaserStatus.unsupported) {
+        _curiosityAnalytics.pushSettingChanged(enabled: event.enabled);
+      }
     } on Object {
       emit(
         state.copyWith(
