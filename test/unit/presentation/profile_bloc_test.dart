@@ -122,6 +122,30 @@ void main() {
       await bloc.close();
     });
 
+    test('logs the opt-out when turning the toggle off', () async {
+      final bloc = buildBloc();
+      bloc.emit(bloc.state.copyWith(teaser: DailyTeaserStatus.enabled));
+      setTeaser.result = DailyTeaserStatus.disabled;
+
+      bloc.add(const ProfileTeaserToggled(enabled: false));
+      await bloc.stream.firstWhere((s) => !s.teaserOn);
+
+      expect(curiosityAnalytics.calls, ['settingChanged:false']);
+      await bloc.close();
+    });
+
+    test('logs nothing when the OS blocks turning it on', () async {
+      final bloc = buildBloc();
+      bloc.emit(bloc.state.copyWith(teaser: DailyTeaserStatus.disabled));
+      setTeaser.result = DailyTeaserStatus.blockedBySystem;
+
+      bloc.add(const ProfileTeaserToggled(enabled: true));
+      await bloc.stream.firstWhere((s) => s.teaserBlockedBySystem);
+
+      expect(curiosityAnalytics.calls, isEmpty);
+      await bloc.close();
+    });
+
     test('logs nothing when the update fails', () async {
       final bloc = buildBloc();
       bloc.emit(bloc.state.copyWith(teaser: DailyTeaserStatus.disabled));

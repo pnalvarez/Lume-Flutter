@@ -4,6 +4,7 @@ import 'package:lume/common/strings/curiosity_strings.dart';
 import 'package:lume/common/strings/profile_strings.dart';
 import 'package:lume/core/analytics/analytics.dart';
 import 'package:lume/core/analytics/curiosity_analytics.dart';
+import 'package:lume/layers/domain/models/push/notification_permission.dart';
 import 'package:lume/layers/domain/usecases/get_daily_teaser_status.dart';
 import 'package:lume/layers/domain/usecases/get_profile.dart';
 import 'package:lume/layers/domain/usecases/open_notification_settings.dart';
