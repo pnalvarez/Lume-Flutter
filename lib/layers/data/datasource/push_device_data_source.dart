@@ -3,11 +3,22 @@ import 'dart:async';
 import 'package:injectable/injectable.dart';
 import 'package:lume/core/auth/auth_session_provider.dart';
 import 'package:lume/core/device/device_timezone.dart';
+import 'package:lume/core/device/system_settings.dart';
 import 'package:lume/core/network/api_client.dart';
+import 'package:lume/core/network/http_method.dart';
 import 'package:lume/core/push/push_service.dart';
+import 'package:lume/layers/domain/models/push/notification_permission.dart';
 
 abstract interface class IPushDeviceDataSource {
   Future<bool> requestPermission();
+
+  Future<NotificationPermission> permission();
+
+  Future<bool> isTeaserEnabled();
+
+  Future<void> setTeaserEnabled(bool enabled);
+
+  Future<void> openNotificationSettings();
 
   Future<bool> register();
 
@@ -33,6 +44,7 @@ final class PushDeviceDataSource implements IPushDeviceDataSource {
     this._push,
     this._timezone,
     this._session,
+    this._systemSettings,
   ) {
     _sessionSubscription = _session.changes.listen(
       (_) => _clearSigningOutIfDone(),
@@ -43,6 +55,9 @@ final class PushDeviceDataSource implements IPushDeviceDataSource {
   final IPushService _push;
   final IDeviceTimezone _timezone;
   final IAuthSessionProvider _session;
+  final ISystemSettings _systemSettings;
+
+  static const _devicesEndpoint = 'push_devices';
 
   /// Last payload the server acknowledged, to skip redundant calls on resume.
   String? _lastSignature;
@@ -63,6 +78,51 @@ final class PushDeviceDataSource implements IPushDeviceDataSource {
     final status = await _push.requestPermission();
     return status == PushPermissionStatus.granted;
   }
+
+  @override
+  Future<NotificationPermission> permission() async {
+    if (!_push.isSupported) return NotificationPermission.unsupported;
+    return switch (await _push.permissionStatus()) {
+      PushPermissionStatus.granted => NotificationPermission.granted,
+      PushPermissionStatus.denied => NotificationPermission.denied,
+      PushPermissionStatus.notDetermined =>
+        NotificationPermission.notDetermined,
+    };
+  }
+
+  @override
+  Future<bool> isTeaserEnabled() async {
+    final token = await _push.getToken();
+    if (token == null || token.isEmpty) return false;
+    final rows = await _apiClient.get<List<dynamic>>(
+      endpoint: _devicesEndpoint,
+      queryParameters: {
+        'token': 'eq.$token',
+        'select': 'notifications_enabled',
+      },
+    );
+    if (rows.isEmpty) return false;
+    final first = rows.first;
+    return first is Map && first['notifications_enabled'] == true;
+  }
+
+  @override
+  Future<void> setTeaserEnabled(bool enabled) async {
+    final token = await _push.getToken();
+    if (token == null || token.isEmpty) return;
+    // Column-level grant: clients may only update notifications_enabled, on
+    // their own rows (see 03_push_devices.sql).
+    await _apiClient.request<Object?>(
+      method: HttpMethod.patch,
+      endpoint: _devicesEndpoint,
+      queryParameters: {'token': 'eq.$token'},
+      body: {'notifications_enabled': enabled},
+    );
+  }
+
+  @override
+  Future<void> openNotificationSettings() =>
+      _systemSettings.openNotificationSettings();
 
   @override
   Future<bool> register() async {

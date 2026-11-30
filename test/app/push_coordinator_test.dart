@@ -4,7 +4,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lume/app/push_coordinator.dart';
 import 'package:lume/layers/domain/usecases/register_push_device.dart';
-import 'package:lume/layers/domain/usecases/request_push_permission.dart';
 import 'package:lume/layers/domain/usecases/watch_push_notification_taps.dart';
 import 'package:lume/layers/domain/usecases/watch_push_token_refresh.dart';
 
@@ -18,15 +17,13 @@ void main() {
   late bool signedIn;
   late int homeOpened;
 
-  PushCoordinator build({bool prompt = false}) => PushCoordinator(
+  PushCoordinator build() => PushCoordinator(
     registerPushDevice: RegisterPushDevice(repository),
-    requestPushPermission: RequestPushPermission(repository),
     watchTokenRefresh: WatchPushTokenRefresh(repository),
     watchNotificationTaps: WatchPushNotificationTaps(repository),
     authSessionChanges: auth.stream,
     hasSession: () => signedIn,
     onOpenHome: () => homeOpened++,
-    promptForPermission: prompt,
   );
 
   setUp(() {
@@ -64,16 +61,14 @@ void main() {
     },
   );
 
-  test(
-    'asks for permission before registering when prompting is enabled',
-    () async {
-      final sut = build(prompt: true)..start();
-      await settle();
+  test('never asks for permission itself (the Home dialog does)', () async {
+    final sut = build()..start();
+    await settle();
 
-      expect(repository.events, ['request', 'register']);
-      await sut.dispose();
-    },
-  );
+    expect(repository.events, ['register']);
+    expect(repository.requestCalls, 0);
+    await sut.dispose();
+  });
 
   test('re-registers on token refresh and on app resume', () async {
     final sut = build()..start();

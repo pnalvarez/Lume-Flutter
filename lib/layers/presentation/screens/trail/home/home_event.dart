@@ -30,3 +30,11 @@ final class HomeCuriosityDialogHandled extends HomeEvent {
 final class HomeCuriosityPressed extends HomeEvent {
   const HomeCuriosityPressed();
 }
+
+/// The pre-permission dialog was answered: [allow] is "Permitir" (true) or
+/// "Agora não" (false).
+final class HomePushPromptAnswered extends HomeEvent {
+  const HomePushPromptAnswered({required this.allow});
+
+  final bool allow;
+}

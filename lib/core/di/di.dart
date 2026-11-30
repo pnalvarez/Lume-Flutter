@@ -19,7 +19,10 @@ import 'package:lume/layers/domain/usecases/get_arcade_record.dart';
 import 'package:lume/layers/domain/usecases/get_game_round.dart';
 import 'package:lume/layers/domain/usecases/get_hub_games.dart';
 import 'package:lume/layers/domain/usecases/get_visual_choice_game_round.dart';
+import 'package:lume/layers/domain/usecases/get_daily_teaser_status.dart';
 import 'package:lume/layers/domain/usecases/get_profile.dart';
+import 'package:lume/layers/domain/usecases/open_notification_settings.dart';
+import 'package:lume/layers/domain/usecases/set_daily_teaser_enabled.dart';
 import 'package:lume/layers/domain/usecases/visual_choice_game_match.dart';
 import 'package:lume/layers/domain/usecases/start_game_match.dart';
 import 'package:lume/layers/domain/usecases/sign_out.dart';
@@ -74,6 +77,9 @@ void _registerProfileBloc() {
       getIt<IGetProfile>(),
       getIt<ISignOut>(),
       getIt<IAnalytics>(),
+      getIt<IGetDailyTeaserStatus>(),
+      getIt<ISetDailyTeaserEnabled>(),
+      getIt<IOpenNotificationSettings>(),
     ),
   );
 }

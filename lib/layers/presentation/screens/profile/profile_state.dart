@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show IconData, Icons;
 import 'package:lume/common/strings/profile_strings.dart';
 import 'package:lume/layers/domain/models/profile/profile_domain.dart';
+import 'package:lume/layers/domain/models/push/notification_permission.dart';
 
 enum ProfileStatus { loading, ready, error }
 
@@ -46,6 +47,8 @@ final class ProfileState {
     this.isSigningOut = false,
     this.errorMessage,
     this.destination,
+    this.teaser = DailyTeaserStatus.unsupported,
+    this.isUpdatingTeaser = false,
   });
 
   final ProfileStatus status;
@@ -61,6 +64,19 @@ final class ProfileState {
   final bool isSigningOut;
   final String? errorMessage;
   final ProfileDestination? destination;
+
+  /// Daily teaser notification toggle. `unsupported` (the default, also while
+  /// it loads) hides the card.
+  final DailyTeaserStatus teaser;
+  final bool isUpdatingTeaser;
+
+  bool get showTeaserCard => teaser != DailyTeaserStatus.unsupported;
+  bool get teaserBlockedBySystem => teaser == DailyTeaserStatus.blockedBySystem;
+  bool get teaserOn => teaser == DailyTeaserStatus.enabled;
+
+  /// The switch can be flipped: not blocked by the OS and not mid-update.
+  bool get canToggleTeaser =>
+      showTeaserCard && !teaserBlockedBySystem && !isUpdatingTeaser;
 
   bool get isLoading => status == ProfileStatus.loading;
 
@@ -162,6 +178,8 @@ final class ProfileState {
     bool? isSigningOut,
     String? errorMessage,
     ProfileDestination? destination,
+    DailyTeaserStatus? teaser,
+    bool? isUpdatingTeaser,
     bool clearError = false,
     bool clearMemberSince = false,
     bool clearDestination = false,
@@ -180,6 +198,8 @@ final class ProfileState {
       isSigningOut: isSigningOut ?? this.isSigningOut,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
       destination: clearDestination ? null : destination ?? this.destination,
+      teaser: teaser ?? this.teaser,
+      isUpdatingTeaser: isUpdatingTeaser ?? this.isUpdatingTeaser,
     );
   }
 
@@ -206,7 +226,9 @@ final class ProfileState {
       listEquals(other.statTiles, statTiles) &&
       other.isSigningOut == isSigningOut &&
       other.errorMessage == errorMessage &&
-      other.destination == destination;
+      other.destination == destination &&
+      other.teaser == teaser &&
+      other.isUpdatingTeaser == isUpdatingTeaser;
 
   @override
   int get hashCode => Object.hash(
@@ -223,5 +245,7 @@ final class ProfileState {
     isSigningOut,
     errorMessage,
     destination,
+    teaser,
+    isUpdatingTeaser,
   );
 }

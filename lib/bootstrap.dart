@@ -13,7 +13,6 @@ import 'package:lume/core/observability/crash_reporting.dart';
 import 'package:lume/core/analytics/analytics.dart';
 import 'package:lume/core/remote_config/remote_config.dart';
 import 'package:lume/layers/domain/usecases/register_push_device.dart';
-import 'package:lume/layers/domain/usecases/request_push_permission.dart';
 import 'package:lume/layers/domain/usecases/watch_achievement_unlocks.dart';
 import 'package:lume/layers/domain/usecases/watch_level_up_events.dart';
 import 'package:lume/layers/domain/usecases/watch_push_notification_taps.dart';
@@ -61,15 +60,12 @@ Future<void> bootstrap() async {
     );
     PushCoordinator(
       registerPushDevice: getIt<IRegisterPushDevice>(),
-      requestPushPermission: getIt<IRequestPushPermission>(),
       watchTokenRefresh: getIt<IWatchPushTokenRefresh>(),
       watchNotificationTaps: getIt<IWatchPushNotificationTaps>(),
       authSessionChanges: authSession.changes,
       hasSession: () => authSession.hasSession,
       onOpenHome: () =>
           router.navigate(const DashboardRoute(children: [HomeRoute()])),
-      // Temporary QA switch until the permission dialog ships in #241.
-      promptForPermission: const bool.fromEnvironment('PUSH_PROMPT_ON_LOGIN'),
     ).start();
   }, CrashReporting.onZoneError);
 }

@@ -38,7 +38,27 @@ class _ProfileView extends StatefulWidget {
 }
 
 class _ProfileViewState extends State<_ProfileView>
-    with AutoRouteAwareStateMixin<_ProfileView> {
+    with AutoRouteAwareStateMixin<_ProfileView>, WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Picks up a permission changed in the OS settings.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      context.read<ProfileBloc>().add(const ProfileTeaserRefreshed());
+    }
+  }
+
   void _reload() {
     context.read<ProfileBloc>().add(const ProfileStarted(forceRefresh: true));
   }
@@ -92,6 +112,16 @@ class _ProfileViewState extends State<_ProfileView>
             onPersonalInfoPressed: () {
               context.read<ProfileBloc>().add(
                 const ProfilePersonalInfoPressed(),
+              );
+            },
+            onTeaserToggled: (enabled) {
+              context.read<ProfileBloc>().add(
+                ProfileTeaserToggled(enabled: enabled),
+              );
+            },
+            onTeaserSettingsPressed: () {
+              context.read<ProfileBloc>().add(
+                const ProfileTeaserSettingsPressed(),
               );
             },
             onSignOutPressed: () async {

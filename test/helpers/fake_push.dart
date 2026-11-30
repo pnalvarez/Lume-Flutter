@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:lume/core/device/device_timezone.dart';
 import 'package:lume/core/push/push_service.dart';
+import 'package:lume/layers/domain/models/push/notification_permission.dart';
 import 'package:lume/layers/domain/repository/push_device_repository.dart';
+
+import 'package:lume/core/device/system_settings.dart';
 
 /// Controllable [IPushService] for unit tests.
 class FakePushService implements IPushService {
@@ -74,6 +77,14 @@ class FakePushDeviceRepository implements IPushDeviceRepository {
   Object? unregisterError;
   final events = <String>[];
 
+  NotificationPermission currentPermission = NotificationPermission.granted;
+  bool teaserEnabled = false;
+  bool registerResult = true;
+  var openSettingsCalls = 0;
+
+  /// What [permission] returns after [requestPermission] ran, when set.
+  NotificationPermission? permissionAfterRequest;
+
   final refresh = StreamController<void>.broadcast();
   final taps = StreamController<void>.broadcast();
 
@@ -81,14 +92,31 @@ class FakePushDeviceRepository implements IPushDeviceRepository {
   Future<bool> requestPermission() async {
     requestCalls++;
     events.add('request');
-    return true;
+    final next = permissionAfterRequest;
+    if (next != null) currentPermission = next;
+    return currentPermission == NotificationPermission.granted;
   }
+
+  @override
+  Future<NotificationPermission> permission() async => currentPermission;
+
+  @override
+  Future<bool> isTeaserEnabled() async => teaserEnabled;
+
+  @override
+  Future<void> setTeaserEnabled(bool enabled) async {
+    events.add('teaser:$enabled');
+    teaserEnabled = enabled;
+  }
+
+  @override
+  Future<void> openNotificationSettings() async => openSettingsCalls++;
 
   @override
   Future<bool> registerCurrentDevice() async {
     registerCalls++;
     events.add('register');
-    return true;
+    return registerResult;
   }
 
   @override
@@ -110,4 +138,11 @@ class FakePushDeviceRepository implements IPushDeviceRepository {
 
   @override
   Stream<void> watchNotificationTaps() => taps.stream;
+}
+
+class FakeSystemSettings implements ISystemSettings {
+  var openCalls = 0;
+
+  @override
+  Future<void> openNotificationSettings() async => openCalls++;
 }

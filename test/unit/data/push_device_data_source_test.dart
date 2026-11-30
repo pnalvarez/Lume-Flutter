@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lume/core/auth/auth_session.dart';
+import 'package:lume/core/network/api_response.dart';
+import 'package:lume/core/network/http_method.dart';
+import 'package:lume/layers/domain/models/push/notification_permission.dart';
 import 'package:lume/core/push/push_service.dart';
 import 'package:lume/layers/data/datasource/push_device_data_source.dart';
 import 'package:mockito/mockito.dart';
@@ -15,6 +18,7 @@ void main() {
   late FakePushService push;
   late FakeDeviceTimezone timezone;
   late FakeAuthSessionProvider session;
+  late FakeSystemSettings settings;
   late PushDeviceDataSource sut;
 
   const snapshot = AuthSessionSnapshot(
@@ -28,7 +32,8 @@ void main() {
     push = FakePushService();
     timezone = FakeDeviceTimezone();
     session = FakeAuthSessionProvider(session: snapshot);
-    sut = PushDeviceDataSource(api, push, timezone, session);
+    settings = FakeSystemSettings();
+    sut = PushDeviceDataSource(api, push, timezone, session, settings);
   });
 
   Map<String, Object?> lastParams(String rpc) {
@@ -364,4 +369,121 @@ void main() {
       expect(taps, hasLength(1));
     },
   );
+
+  group('permission', () {
+    test('maps the push service status', () async {
+      push.status = PushPermissionStatus.granted;
+      expect(await sut.permission(), NotificationPermission.granted);
+      push.status = PushPermissionStatus.denied;
+      expect(await sut.permission(), NotificationPermission.denied);
+      push.status = PushPermissionStatus.notDetermined;
+      expect(await sut.permission(), NotificationPermission.notDetermined);
+    });
+
+    test('is unsupported where push is unavailable', () async {
+      push.isSupported = false;
+      expect(await sut.permission(), NotificationPermission.unsupported);
+    });
+  });
+
+  group('daily teaser preference', () {
+    setUpAll(() {
+      provideDummy<ApiResponse<Object?>>(
+        const ApiResponse<Object?>(statusCode: 204, data: null),
+      );
+    });
+
+    void stubRows(List<dynamic> rows) {
+      when(
+        api.get<List<dynamic>>(
+          endpoint: 'push_devices',
+          queryParameters: anyNamed('queryParameters'),
+          headers: anyNamed('headers'),
+        ),
+      ).thenAnswer((_) async => rows);
+    }
+
+    test('reads notifications_enabled for this token', () async {
+      stubRows([
+        {'notifications_enabled': true},
+      ]);
+
+      expect(await sut.isTeaserEnabled(), isTrue);
+      final query =
+          verify(
+                api.get<List<dynamic>>(
+                  endpoint: 'push_devices',
+                  queryParameters: captureAnyNamed('queryParameters'),
+                  headers: anyNamed('headers'),
+                ),
+              ).captured.single
+              as Map<String, Object?>;
+      expect(query['token'], 'eq.token-1');
+    });
+
+    test('is off when disabled, unregistered or without a token', () async {
+      stubRows([
+        {'notifications_enabled': false},
+      ]);
+      expect(await sut.isTeaserEnabled(), isFalse);
+
+      stubRows([]);
+      expect(await sut.isTeaserEnabled(), isFalse);
+
+      push.token = null;
+      expect(await sut.isTeaserEnabled(), isFalse);
+    });
+
+    test('setTeaserEnabled PATCHes only notifications_enabled', () async {
+      when(
+        api.request<Object?>(
+          method: anyNamed('method'),
+          endpoint: anyNamed('endpoint'),
+          queryParameters: anyNamed('queryParameters'),
+          headers: anyNamed('headers'),
+          body: anyNamed('body'),
+        ),
+      ).thenAnswer(
+        (_) async => const ApiResponse<Object?>(statusCode: 204, data: null),
+      );
+
+      await sut.setTeaserEnabled(false);
+
+      final captured = verify(
+        api.request<Object?>(
+          method: captureAnyNamed('method'),
+          endpoint: captureAnyNamed('endpoint'),
+          queryParameters: captureAnyNamed('queryParameters'),
+          headers: anyNamed('headers'),
+          body: captureAnyNamed('body'),
+        ),
+      ).captured;
+      expect(captured[0], HttpMethod.patch);
+      expect(captured[1], 'push_devices');
+      expect(captured[2], {'token': 'eq.token-1'});
+      expect(captured[3], {'notifications_enabled': false});
+    });
+
+    test('setTeaserEnabled does nothing without a token', () async {
+      push.token = null;
+
+      await sut.setTeaserEnabled(true);
+
+      verifyNever(
+        api.request<Object?>(
+          method: anyNamed('method'),
+          endpoint: anyNamed('endpoint'),
+          queryParameters: anyNamed('queryParameters'),
+          headers: anyNamed('headers'),
+          body: anyNamed('body'),
+        ),
+      );
+    });
+  });
+
+  test('openNotificationSettings opens the OS settings', () async {
+    await sut.openNotificationSettings();
+
+    expect(settings.openCalls, 1);
+  });
 }
