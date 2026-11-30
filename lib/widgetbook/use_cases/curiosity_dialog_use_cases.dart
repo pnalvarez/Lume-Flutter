@@ -15,10 +15,11 @@ const _demoImageUrl =
     'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/'
     'Kheops-Pyramid.jpg/960px-Kheops-Pyramid.jpg';
 
-CuriosityDialog _dialog({String? imageUrl}) => CuriosityDialog(
+CuriosityDialog _dialog({String? imageUrl, String paragraph = _paragraph}) =>
+    CuriosityDialog(
   eyebrow: trailHomeCuriosityEyebrow,
   title: _title,
-  paragraph: _paragraph,
+  paragraph: paragraph,
   imageUrl: imageUrl,
   closeLabel: trailHomeCuriosityClose,
   onClose: () {},
@@ -46,3 +47,13 @@ Widget curiosityDialogNoImage(BuildContext context) => _dialog();
 )
 Widget curiosityDialogBrokenImage(BuildContext context) =>
     _dialog(imageUrl: 'https://invalid.invalid/missing.jpg');
+
+@widgetbook.UseCase(
+  path: '[Lume]/[Screens]/Curiosity Dialog',
+  name: 'Long content (scrolls)',
+  type: CuriosityDialog,
+)
+Widget curiosityDialogLongContent(BuildContext context) => _dialog(
+  imageUrl: _demoImageUrl,
+  paragraph: List.filled(12, _paragraph).join('\n\n'),
+);

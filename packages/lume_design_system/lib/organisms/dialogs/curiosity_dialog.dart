@@ -5,6 +5,9 @@ import 'package:lume_design_system/atoms/spacing/spacings.dart';
 import 'package:lume_design_system/atoms/typography/typography.dart' as typ;
 import 'package:lume_design_system/molecules/buttons/lume_button.dart';
 
+/// Fraction of the screen height the dialog occupies.
+const double _heightFactor = 0.7;
+
 /// Modal card with a full-bleed background image, a dark scrim, a title, a
 /// paragraph and a close button.
 ///
@@ -36,13 +39,18 @@ class CuriosityDialog extends StatelessWidget {
     final url = imageUrl;
     final hasImage = url != null && url.isNotEmpty;
     final onScrim = cs.onPrimary;
+    final height = MediaQuery.sizeOf(context).height * _heightFactor;
 
     return Dialog(
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.all(AppSpacings.xl),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: AppSizes.dialogMaxWidth),
+        constraints: BoxConstraints(
+          maxWidth: AppSizes.dialogMaxWidth,
+          minHeight: height,
+          maxHeight: height,
+        ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(AppRadius.xl3),
           child: Stack(
@@ -73,7 +81,6 @@ class CuriosityDialog extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.all(AppSpacings.xl2),
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const SizedBox(height: AppSpacings.xl3),
@@ -88,7 +95,7 @@ class CuriosityDialog extends StatelessWidget {
                     ],
                     Text(title, style: typ.headlineXs.copyWith(color: onScrim)),
                     const SizedBox(height: AppSpacings.s),
-                    Flexible(
+                    Expanded(
                       child: SingleChildScrollView(
                         child: Text(
                           paragraph,
