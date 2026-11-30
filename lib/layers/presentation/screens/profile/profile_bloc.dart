@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:lume/common/strings/profile_strings.dart';
 import 'package:lume/core/analytics/analytics.dart';
+import 'package:lume/core/remote_config/remote_config.dart';
 import 'package:lume/layers/domain/usecases/get_profile.dart';
 import 'package:lume/layers/domain/usecases/sign_out.dart';
 import 'package:lume/layers/presentation/screens/profile/profile_event.dart';
@@ -10,8 +11,12 @@ import 'package:lume/layers/presentation/shared/auth_messages.dart';
 
 @injectable
 final class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
-  ProfileBloc(this._getProfile, this._signOut, this._analytics)
-    : super(const ProfileState()) {
+  ProfileBloc(
+    this._getProfile,
+    this._signOut,
+    this._analytics,
+    this._remoteConfig,
+  ) : super(const ProfileState()) {
     on<ProfileStarted>(_onStarted);
     on<ProfileSignOutPressed>(_onSignOutPressed);
     on<ProfileSettingsPressed>(_onSettingsPressed);
@@ -21,6 +26,7 @@ final class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final IGetProfile _getProfile;
   final ISignOut _signOut;
   final IAnalytics _analytics;
+  final IRemoteConfig _remoteConfig;
 
   Future<void> _onStarted(
     ProfileStarted event,
@@ -75,7 +81,15 @@ final class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     ProfileSettingsPressed event,
     Emitter<ProfileState> emit,
   ) {
-    emit(state.copyWith(destination: ProfileDestination.settings));
+    // Settings only holds Personal info plus the curiosity notification
+    // toggle, so without the flag the hub would be a one-cell detour.
+    emit(
+      state.copyWith(
+        destination: _remoteConfig.dailyCuriosityEnabled
+            ? ProfileDestination.settings
+            : ProfileDestination.personalInfo,
+      ),
+    );
   }
 
   void _onNavigationHandled(

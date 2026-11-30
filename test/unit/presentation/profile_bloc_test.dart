@@ -8,6 +8,7 @@ import 'package:lume/layers/presentation/screens/profile/profile_bloc.dart';
 import 'package:lume/layers/presentation/screens/profile/profile_event.dart';
 import 'package:lume/layers/presentation/screens/profile/profile_state.dart';
 import '../../helpers/fake_analytics.dart';
+import '../../helpers/fake_remote_config.dart';
 
 class _GetProfile implements IGetProfile {
   ProfileDomain result = const ProfileDomain(
@@ -56,8 +57,15 @@ void main() {
     signOut = _SignOut();
   });
 
-  ProfileBloc buildBloc({FakeAnalytics? analytics}) =>
-      ProfileBloc(getProfile, signOut, analytics ?? FakeAnalytics());
+  ProfileBloc buildBloc({
+    FakeAnalytics? analytics,
+    bool curiosityEnabled = true,
+  }) => ProfileBloc(
+    getProfile,
+    signOut,
+    analytics ?? FakeAnalytics(),
+    FakeRemoteConfig(dailyCuriosity: curiosityEnabled),
+  );
 
   blocTest<ProfileBloc, ProfileState>(
     'loads profile stats into ready state',
@@ -117,6 +125,19 @@ void main() {
         (s) => s.destination,
         'destination',
         ProfileDestination.settings,
+      ),
+    ],
+  );
+
+  blocTest<ProfileBloc, ProfileState>(
+    'settings press opens personal info when the curiosity flag is off',
+    build: () => buildBloc(curiosityEnabled: false),
+    act: (bloc) => bloc.add(const ProfileSettingsPressed()),
+    expect: () => [
+      isA<ProfileState>().having(
+        (s) => s.destination,
+        'destination',
+        ProfileDestination.personalInfo,
       ),
     ],
   );

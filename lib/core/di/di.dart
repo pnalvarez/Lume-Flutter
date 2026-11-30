@@ -74,6 +74,7 @@ void _registerProfileBloc() {
       getIt<IGetProfile>(),
       getIt<ISignOut>(),
       getIt<IAnalytics>(),
+      getIt<IRemoteConfig>(),
     ),
   );
 }
