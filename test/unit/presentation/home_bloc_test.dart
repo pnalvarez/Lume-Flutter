@@ -14,6 +14,7 @@ import 'package:lume/layers/domain/usecases/get_trail_progress.dart';
 import 'package:lume/layers/domain/usecases/mark_curiosity_seen.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_bloc.dart';
 import '../../helpers/fake_push_prompt.dart';
+import '../../helpers/fake_remote_config.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_event.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_state.dart';
 
@@ -37,9 +38,11 @@ class _Profile implements IGetProfile {
 class _Daily implements IGetDailyCuriosity {
   CuriosityDomain? result;
   Object? error;
+  var calls = 0;
 
   @override
   Future<CuriosityDomain?> call({DateTime? now}) async {
+    calls++;
     if (error != null) throw error!;
     return result;
   }
@@ -70,6 +73,7 @@ void main() {
   late _Mark mark;
   late FakePushPrompt prompt;
   late FakeCuriosityAnalytics analytics;
+  late FakeRemoteConfig remoteConfig;
 
   HomeBloc build() => HomeBloc(
     _Trails(),
@@ -84,9 +88,11 @@ void main() {
     prompt.request,
     prompt.register,
     analytics,
+    remoteConfig,
   );
 
   setUp(() {
+    remoteConfig = FakeRemoteConfig();
     daily = _Daily();
     analytics = FakeCuriosityAnalytics();
     mark = _Mark();
@@ -103,6 +109,40 @@ void main() {
     expect(bloc.state.pendingCuriosityDialog, isTrue);
     expect(bloc.state.curiosity?.id, 'c1');
     await bloc.close();
+  });
+
+  group('daily curiosity flag off', () {
+    setUp(() => remoteConfig.dailyCuriosity = false);
+
+    test('hides the row, dialog and push prompt, and never fetches', () async {
+      daily.result = _curiosity();
+      final bloc = build()..add(const HomeStarted());
+      await bloc.stream.firstWhere((s) => s.status == HomeStatus.ready);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.curiosity, isNull);
+      expect(bloc.state.curiosityRow, isNull);
+      expect(bloc.state.shouldShowCuriosityDialog, isFalse);
+      expect(bloc.state.shouldShowPushPrompt, isFalse);
+      expect(daily.calls, 0);
+      expect(prompt.events, isEmpty);
+      await bloc.close();
+    });
+
+    test('clears a curiosity loaded while the flag was on', () async {
+      remoteConfig.dailyCuriosity = true;
+      daily.result = _curiosity();
+      final bloc = build()..add(const HomeStarted());
+      await bloc.stream.firstWhere((s) => s.curiosity != null);
+
+      remoteConfig.dailyCuriosity = false;
+      bloc.add(const HomeStarted());
+      await bloc.stream.firstWhere((s) => s.curiosity == null);
+
+      expect(bloc.state.pendingCuriosityDialog, isFalse);
+      expect(bloc.state.curiosityRow, isNull);
+      await bloc.close();
+    });
   });
 
   test('already opened (e.g. on another device) does not show', () async {

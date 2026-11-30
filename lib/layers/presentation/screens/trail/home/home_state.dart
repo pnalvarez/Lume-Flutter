@@ -135,6 +135,7 @@ final class HomeState {
     int? selectedTrailId,
     bool clearError = false,
     bool clearSelectedTrail = false,
+    bool clearCuriosity = false,
     CuriosityDomain? curiosity,
     bool? pendingCuriosityDialog,
     bool? pendingPushPrompt,
@@ -148,9 +149,10 @@ final class HomeState {
       selectedTrailId: clearSelectedTrail
           ? null
           : selectedTrailId ?? this.selectedTrailId,
-      curiosity: curiosity ?? this.curiosity,
-      pendingCuriosityDialog:
-          pendingCuriosityDialog ?? this.pendingCuriosityDialog,
+      curiosity: clearCuriosity ? null : curiosity ?? this.curiosity,
+      pendingCuriosityDialog: clearCuriosity
+          ? false
+          : pendingCuriosityDialog ?? this.pendingCuriosityDialog,
       pendingPushPrompt: pendingPushPrompt ?? this.pendingPushPrompt,
       isHandlingPushPrompt: isHandlingPushPrompt ?? this.isHandlingPushPrompt,
     );

@@ -4,6 +4,7 @@ import 'package:lume/common/strings/curiosity_strings.dart';
 import 'package:lume/common/strings/profile_strings.dart';
 import 'package:lume/core/analytics/analytics.dart';
 import 'package:lume/core/analytics/curiosity_analytics.dart';
+import 'package:lume/core/remote_config/remote_config.dart';
 import 'package:lume/layers/domain/models/push/notification_permission.dart';
 import 'package:lume/layers/domain/usecases/get_daily_teaser_status.dart';
 import 'package:lume/layers/domain/usecases/get_profile.dart';
@@ -24,6 +25,7 @@ final class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     this._setDailyTeaserEnabled,
     this._openNotificationSettings,
     this._curiosityAnalytics,
+    this._remoteConfig,
   ) : super(const ProfileState()) {
     on<ProfileStarted>(_onStarted);
     on<ProfileSignOutPressed>(_onSignOutPressed);
@@ -41,6 +43,7 @@ final class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final ISetDailyTeaserEnabled _setDailyTeaserEnabled;
   final IOpenNotificationSettings _openNotificationSettings;
   final ICuriosityAnalytics _curiosityAnalytics;
+  final IRemoteConfig _remoteConfig;
 
   Future<void> _onStarted(
     ProfileStarted event,
@@ -94,6 +97,11 @@ final class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
 
   /// Best effort: if it cannot be read the card stays as it was.
   Future<void> _refreshTeaser(Emitter<ProfileState> emit) async {
+    if (!_remoteConfig.dailyCuriosityEnabled) {
+      // Feature off: hide the cell and skip the notification status lookup.
+      emit(state.copyWith(teaser: DailyTeaserStatus.unsupported));
+      return;
+    }
     try {
       emit(state.copyWith(teaser: await _getDailyTeaserStatus()));
     } on Object {

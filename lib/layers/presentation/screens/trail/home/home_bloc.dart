@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:lume/common/strings/trail_strings.dart';
 import 'package:lume/core/analytics/curiosity_analytics.dart';
+import 'package:lume/core/remote_config/remote_config.dart';
 import 'package:lume/layers/domain/helpers/trail_progress_calculator.dart';
 import 'package:lume/layers/domain/models/game/game_trail_domain.dart';
 import 'package:lume/layers/domain/models/profile/profile_domain.dart';
@@ -35,6 +36,7 @@ final class HomeBloc extends Bloc<HomeEvent, HomeState> {
     this._requestPushPermission,
     this._registerPushDevice,
     this._analytics,
+    this._remoteConfig,
   ) : super(const HomeState()) {
     on<HomeStarted>(_onStarted);
     on<HomeCuriosityPressed>(_onCuriosityPressed);
@@ -58,6 +60,7 @@ final class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final IRequestPushPermission _requestPushPermission;
   final IRegisterPushDevice _registerPushDevice;
   final ICuriosityAnalytics _analytics;
+  final IRemoteConfig _remoteConfig;
 
   /// The next dialog was asked for by tapping the Home card.
   var _openedFromCard = false;
@@ -98,6 +101,11 @@ final class HomeBloc extends Bloc<HomeEvent, HomeState> {
           trails: cards,
         ),
       );
+      if (!_remoteConfig.dailyCuriosityEnabled) {
+        // Feature off: no row, no dialog, no push prompt, no assignment call.
+        emit(state.copyWith(clearCuriosity: true, pendingPushPrompt: false));
+        return;
+      }
       // First, so the curiosity dialog queues behind it on the first open.
       await _loadPushPrompt(emit);
       await _loadCuriosity(emit);
