@@ -222,6 +222,9 @@ class _RecordingRemoteConfig implements IRemoteConfig {
   bool get arcadeEnabled => true;
 
   @override
+  bool get dailyCuriosityEnabled => false;
+
+  @override
   bool get achievementsEnabled => false;
 
   @override

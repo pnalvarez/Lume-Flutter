@@ -82,6 +82,7 @@ void _registerProfileBloc() {
       getIt<ISetDailyTeaserEnabled>(),
       getIt<IOpenNotificationSettings>(),
       getIt<ICuriosityAnalytics>(),
+      getIt<IRemoteConfig>(),
     ),
   );
 }

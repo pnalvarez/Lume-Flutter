@@ -11,6 +11,7 @@ import 'package:lume/layers/domain/usecases/sign_out.dart';
 import 'package:lume/layers/presentation/screens/profile/profile_bloc.dart';
 import 'package:lume/layers/presentation/screens/profile/profile_event.dart';
 import 'package:lume/layers/presentation/screens/profile/profile_state.dart';
+import '../../helpers/fake_remote_config.dart';
 import '../../helpers/fake_analytics.dart';
 import '../../helpers/fake_curiosity_analytics.dart';
 
@@ -55,9 +56,11 @@ class _SignOut implements ISignOut {
 class _TeaserStatus implements IGetDailyTeaserStatus {
   DailyTeaserStatus result = DailyTeaserStatus.disabled;
   Object? error;
+  var calls = 0;
 
   @override
   Future<DailyTeaserStatus> call() async {
+    calls++;
     if (error != null) throw error!;
     return result;
   }
@@ -90,6 +93,7 @@ void main() {
   late FakeCuriosityAnalytics curiosityAnalytics;
   late _SetTeaser setTeaser;
   late _OpenSettings openSettings;
+  late FakeRemoteConfig remoteConfig;
 
   setUp(() {
     getProfile = _GetProfile();
@@ -98,6 +102,7 @@ void main() {
     setTeaser = _SetTeaser();
     openSettings = _OpenSettings();
     curiosityAnalytics = FakeCuriosityAnalytics();
+    remoteConfig = FakeRemoteConfig();
   });
 
   ProfileBloc buildBloc({FakeAnalytics? analytics}) => ProfileBloc(
@@ -108,7 +113,24 @@ void main() {
     setTeaser,
     openSettings,
     curiosityAnalytics,
+    remoteConfig,
   );
+
+  group('daily curiosity flag off', () {
+    test('hides the teaser cell and skips the status lookup', () async {
+      remoteConfig.dailyCuriosity = false;
+      teaserStatus.result = DailyTeaserStatus.enabled;
+      final bloc = buildBloc();
+
+      bloc.add(const ProfileStarted());
+      await bloc.stream.firstWhere((s) => s.status == ProfileStatus.ready);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.showTeaserCard, isFalse);
+      expect(teaserStatus.calls, 0);
+      await bloc.close();
+    });
+  });
 
   group('daily teaser analytics', () {
     test('logs push_setting_changed after a successful toggle', () async {

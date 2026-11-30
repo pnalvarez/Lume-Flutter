@@ -19,6 +19,7 @@ void main() {
   late bool signedIn;
   late int homeOpened;
   late FakeCuriosityAnalytics analytics;
+  late bool featureOn;
 
   PushCoordinator build() => PushCoordinator(
     registerPushDevice: RegisterPushDevice(repository),
@@ -28,6 +29,7 @@ void main() {
     analytics: analytics,
     authSessionChanges: auth.stream,
     hasSession: () => signedIn,
+    isFeatureEnabled: () => featureOn,
     onOpenHome: () => homeOpened++,
   );
 
@@ -37,6 +39,7 @@ void main() {
     signedIn = true;
     homeOpened = 0;
     analytics = FakeCuriosityAnalytics();
+    featureOn = true;
   });
 
   Future<void> settle() => Future<void>.delayed(Duration.zero);
@@ -66,6 +69,43 @@ void main() {
       await sut.dispose();
     },
   );
+
+  group('daily curiosity flag off', () {
+    setUp(() => featureOn = false);
+
+    test('does not register the device', () async {
+      final sut = build()..start();
+      await settle();
+
+      expect(repository.registerCalls, 0);
+      await sut.dispose();
+    });
+
+    test('ignores taps and foreground pushes', () async {
+      final sut = build()..start();
+      await settle();
+
+      repository.taps.add(1);
+      repository.foreground.add(2);
+      await settle();
+
+      expect(homeOpened, 0);
+      expect(analytics.calls, isEmpty);
+      await sut.dispose();
+    });
+
+    test('resumes normal behaviour once the flag turns on', () async {
+      final sut = build()..start();
+      await settle();
+
+      featureOn = true;
+      auth.add(null);
+      await settle();
+
+      expect(repository.registerCalls, 1);
+      await sut.dispose();
+    });
+  });
 
   test('never asks for permission itself (the Home dialog does)', () async {
     final sut = build()..start();

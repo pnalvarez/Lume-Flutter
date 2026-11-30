@@ -24,4 +24,10 @@ abstract final class RemoteConfigKeys {
   /// In-app default: the published slugs. Missing or invalid JSON keeps
   /// that default.
   static const enabledGameSlugs = 'enabled_game_slugs';
+
+  /// Master switch for Curiosity of the Day: Home list item, daily dialog,
+  /// push pre-permission prompt, Profile teaser toggle and push handling.
+  ///
+  /// In-app default: `false` (ship dark until the console turns it on).
+  static const dailyCuriosityEnabled = 'daily_curiosity_enabled';
 }

@@ -13,6 +13,7 @@ import 'package:lume/layers/domain/usecases/watch_push_token_refresh.dart';
 ///   (the permission itself is asked by the Home pre-permission dialog).
 /// - Re-registers when the FCM token rotates and when the app returns to the
 ///   foreground (picks up a changed device timezone).
+/// - Does nothing at all while the `daily_curiosity_enabled` flag is off.
 /// - Opens Home when a notification is tapped.
 /// - Reports `push_received` / `push_opened` (with the push `attempt`).
 ///
@@ -26,6 +27,7 @@ class PushCoordinator with WidgetsBindingObserver {
     required ICuriosityAnalytics analytics,
     required Stream<void> authSessionChanges,
     required bool Function() hasSession,
+    required bool Function() isFeatureEnabled,
     required VoidCallback onOpenHome,
   }) : _register = registerPushDevice,
        _watchTokenRefresh = watchTokenRefresh,
@@ -34,6 +36,7 @@ class PushCoordinator with WidgetsBindingObserver {
        _analytics = analytics,
        _authSessionChanges = authSessionChanges,
        _hasSession = hasSession,
+       _isFeatureEnabled = isFeatureEnabled,
        _onOpenHome = onOpenHome;
 
   final IRegisterPushDevice _register;
@@ -43,6 +46,7 @@ class PushCoordinator with WidgetsBindingObserver {
   final ICuriosityAnalytics _analytics;
   final Stream<void> _authSessionChanges;
   final bool Function() _hasSession;
+  final bool Function() _isFeatureEnabled;
   final VoidCallback _onOpenHome;
 
   final _subscriptions = <StreamSubscription<void>>[];
@@ -57,14 +61,15 @@ class PushCoordinator with WidgetsBindingObserver {
       ..add(_watchTokenRefresh().listen((_) => _sync()))
       ..add(
         _watchNotificationTaps().listen((attempt) {
+          if (!_isFeatureEnabled()) return;
           _analytics.pushOpened(attempt: attempt);
           _onOpenHome();
         }),
       )
       ..add(
-        _watchForegroundPushes().listen(
-          (attempt) => _analytics.pushReceived(attempt: attempt),
-        ),
+        _watchForegroundPushes().listen((attempt) {
+          if (_isFeatureEnabled()) _analytics.pushReceived(attempt: attempt);
+        }),
       );
     WidgetsBinding.instance.addObserver(this);
     _sync();
@@ -87,7 +92,7 @@ class PushCoordinator with WidgetsBindingObserver {
   /// Serialized so overlapping triggers (login + token + resume) never race.
   Future<void> _sync() {
     return _queue = _queue.then((_) async {
-      if (!_hasSession()) return;
+      if (!_hasSession() || !_isFeatureEnabled()) return;
       try {
         await _register();
       } on Object catch (error, stack) {

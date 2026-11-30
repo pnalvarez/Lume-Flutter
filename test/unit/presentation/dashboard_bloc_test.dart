@@ -27,6 +27,9 @@ class _RemoteConfig implements IRemoteConfig {
   bool get arcadeEnabled => true;
 
   @override
+  bool get dailyCuriosityEnabled => false;
+
+  @override
   bool get achievementsEnabled => achievements;
 
   @override

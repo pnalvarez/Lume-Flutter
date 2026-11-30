@@ -68,6 +68,7 @@ Future<void> bootstrap() async {
       analytics: getIt<ICuriosityAnalytics>(),
       authSessionChanges: authSession.changes,
       hasSession: () => authSession.hasSession,
+      isFeatureEnabled: () => getIt<IRemoteConfig>().dailyCuriosityEnabled,
       onOpenHome: () =>
           router.navigate(const DashboardRoute(children: [HomeRoute()])),
     ).start();
