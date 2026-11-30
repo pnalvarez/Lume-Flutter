@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lume/common/strings/profile_strings.dart';
 import 'package:lume/layers/domain/models/profile/profile_domain.dart';
-import 'package:lume/layers/domain/models/push/notification_permission.dart';
 import 'package:lume/layers/presentation/screens/profile/profile_body.dart';
 import 'package:lume/layers/presentation/screens/profile/profile_header.dart';
 import 'package:lume/layers/presentation/screens/profile/profile_level_card.dart';
@@ -11,8 +10,6 @@ import 'package:widgetbook/widgetbook.dart';
 import 'package:widgetbook_annotation/widgetbook_annotation.dart' as widgetbook;
 
 void _noop() {}
-
-void _noopToggle(bool _) {}
 
 ProfileState _readyState() {
   return ProfileState.fromDomain(
@@ -44,42 +41,8 @@ Widget profileBodyReady(BuildContext context) {
   return ProfileBody(
     state: _readyState(),
     onRetry: _noop,
-    onPersonalInfoPressed: _noop,
+    onSettingsPressed: _noop,
     onSignOutPressed: _noop,
-    onTeaserToggled: _noopToggle,
-    onTeaserSettingsPressed: _noop,
-  );
-}
-
-@widgetbook.UseCase(
-  path: '[Lume]/[Screens]/Profile',
-  name: 'Daily teaser on',
-  type: ProfileBody,
-)
-Widget profileBodyTeaserOn(BuildContext context) {
-  return ProfileBody(
-    state: _readyState().copyWith(teaser: DailyTeaserStatus.enabled),
-    onRetry: _noop,
-    onPersonalInfoPressed: _noop,
-    onSignOutPressed: _noop,
-    onTeaserToggled: _noopToggle,
-    onTeaserSettingsPressed: _noop,
-  );
-}
-
-@widgetbook.UseCase(
-  path: '[Lume]/[Screens]/Profile',
-  name: 'Daily teaser blocked by system',
-  type: ProfileBody,
-)
-Widget profileBodyTeaserBlocked(BuildContext context) {
-  return ProfileBody(
-    state: _readyState().copyWith(teaser: DailyTeaserStatus.blockedBySystem),
-    onRetry: _noop,
-    onPersonalInfoPressed: _noop,
-    onSignOutPressed: _noop,
-    onTeaserToggled: _noopToggle,
-    onTeaserSettingsPressed: _noop,
   );
 }
 
@@ -92,10 +55,8 @@ Widget profileBodyLoading(BuildContext context) {
   return ProfileBody(
     state: const ProfileState(),
     onRetry: _noop,
-    onPersonalInfoPressed: _noop,
+    onSettingsPressed: _noop,
     onSignOutPressed: _noop,
-    onTeaserToggled: _noopToggle,
-    onTeaserSettingsPressed: _noop,
   );
 }
 
@@ -111,10 +72,8 @@ Widget profileBodyError(BuildContext context) {
       errorMessage: profileLoadError,
     ),
     onRetry: _noop,
-    onPersonalInfoPressed: _noop,
+    onSettingsPressed: _noop,
     onSignOutPressed: _noop,
-    onTeaserToggled: _noopToggle,
-    onTeaserSettingsPressed: _noop,
   );
 }
 
@@ -139,7 +98,7 @@ Widget profileHeaderDefault(BuildContext context) {
       child: ProfileHeader(
         displayName: name,
         memberSince: memberSince,
-        onPersonalInfoPressed: _noop,
+        onSettingsPressed: _noop,
         onSignOutPressed: _noop,
       ),
     ),
@@ -158,7 +117,7 @@ Widget profileHeaderWithMembership(BuildContext context) {
       child: ProfileHeader(
         displayName: 'Ada Lovelace',
         memberSince: '01/08/2026',
-        onPersonalInfoPressed: _noop,
+        onSettingsPressed: _noop,
         onSignOutPressed: _noop,
       ),
     ),
@@ -178,7 +137,7 @@ Widget profileHeaderLoading(BuildContext context) {
         displayName: 'Ada Lovelace',
         memberSince: '01/08/2026',
         isLoading: true,
-        onPersonalInfoPressed: _noop,
+        onSettingsPressed: _noop,
         onSignOutPressed: _noop,
       ),
     ),

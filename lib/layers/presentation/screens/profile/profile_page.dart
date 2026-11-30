@@ -4,8 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lume/app/navigation/app_router.gr.dart';
 import 'package:lume/common/strings/profile_strings.dart';
 import 'package:lume/core/di/di.dart';
-import 'package:lume/layers/presentation/screens/personal_info/personal_info_state.dart'
-    show PersonalInfoEntry;
 import 'package:lume/layers/presentation/screens/profile/profile_bloc.dart';
 import 'package:lume/layers/presentation/screens/profile/profile_body.dart';
 import 'package:lume/layers/presentation/screens/profile/profile_event.dart';
@@ -38,27 +36,7 @@ class _ProfileView extends StatefulWidget {
 }
 
 class _ProfileViewState extends State<_ProfileView>
-    with AutoRouteAwareStateMixin<_ProfileView>, WidgetsBindingObserver {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  /// Picks up a permission changed in the OS settings.
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      context.read<ProfileBloc>().add(const ProfileTeaserRefreshed());
-    }
-  }
-
+    with AutoRouteAwareStateMixin<_ProfileView> {
   void _reload() {
     context.read<ProfileBloc>().add(const ProfileStarted(forceRefresh: true));
   }
@@ -96,10 +74,8 @@ class _ProfileViewState extends State<_ProfileView>
             switch (destination) {
               case ProfileDestination.login:
                 context.router.replaceAll([const LoginRoute()]);
-              case ProfileDestination.personalInfo:
-                context.router.push(
-                  PersonalInfoRoute(entry: PersonalInfoEntry.profile),
-                );
+              case ProfileDestination.settings:
+                context.router.push(const SettingsRoute());
             }
           },
         ),
@@ -109,20 +85,8 @@ class _ProfileViewState extends State<_ProfileView>
           return ProfileBody(
             state: state,
             onRetry: _reload,
-            onPersonalInfoPressed: () {
-              context.read<ProfileBloc>().add(
-                const ProfilePersonalInfoPressed(),
-              );
-            },
-            onTeaserToggled: (enabled) {
-              context.read<ProfileBloc>().add(
-                ProfileTeaserToggled(enabled: enabled),
-              );
-            },
-            onTeaserSettingsPressed: () {
-              context.read<ProfileBloc>().add(
-                const ProfileTeaserSettingsPressed(),
-              );
+            onSettingsPressed: () {
+              context.read<ProfileBloc>().add(const ProfileSettingsPressed());
             },
             onSignOutPressed: () async {
               final confirmed = await _confirmSignOut(context);

@@ -1,5 +1,5 @@
 const String profileTitle = 'Perfil';
-const String profileSettingsTooltip = 'Informações pessoais';
+const String profileSettingsTooltip = 'Configurações';
 const String profileSignOutTooltip = 'Sair';
 const String profileSignOutTitle = 'Sair da conta?';
 const String profileSignOutBody =
