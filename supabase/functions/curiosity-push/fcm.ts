@@ -11,6 +11,8 @@ export interface PushJob {
   title: string;
   teaser: string;
   day: string;
+  /** 1 to 3: which push of the day this is (reported back by the app as `attempt`). */
+  attempt: number;
 }
 
 export interface SendResult {
@@ -58,8 +60,9 @@ export function buildMessage(job: PushJob): Record<string, unknown> {
     message: {
       token: job.token,
       notification: { title: job.title, body: job.teaser },
-      // The tap handler only needs the day; the app opens Home and shows the dialog as usual.
-      data: { day: job.day },
+      // The app opens Home and shows the dialog as usual; `attempt` feeds the push_received /
+      // push_opened analytics events (FCM data values must be strings).
+      data: { day: job.day, attempt: String(job.attempt) },
       apns: { payload: { aps: { sound: "default" } } },
     },
   };

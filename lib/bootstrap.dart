@@ -11,10 +11,12 @@ import 'package:lume/core/auth/auth_session_provider.dart';
 import 'package:lume/core/di/di.dart';
 import 'package:lume/core/observability/crash_reporting.dart';
 import 'package:lume/core/analytics/analytics.dart';
+import 'package:lume/core/analytics/curiosity_analytics.dart';
 import 'package:lume/core/remote_config/remote_config.dart';
 import 'package:lume/layers/domain/usecases/register_push_device.dart';
 import 'package:lume/layers/domain/usecases/watch_achievement_unlocks.dart';
 import 'package:lume/layers/domain/usecases/watch_level_up_events.dart';
+import 'package:lume/layers/domain/usecases/watch_foreground_pushes.dart';
 import 'package:lume/layers/domain/usecases/watch_push_notification_taps.dart';
 import 'package:lume/layers/domain/usecases/watch_push_token_refresh.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -62,6 +64,8 @@ Future<void> bootstrap() async {
       registerPushDevice: getIt<IRegisterPushDevice>(),
       watchTokenRefresh: getIt<IWatchPushTokenRefresh>(),
       watchNotificationTaps: getIt<IWatchPushNotificationTaps>(),
+      watchForegroundPushes: getIt<IWatchForegroundPushes>(),
+      analytics: getIt<ICuriosityAnalytics>(),
       authSessionChanges: authSession.changes,
       hasSession: () => authSession.hasSession,
       onOpenHome: () =>

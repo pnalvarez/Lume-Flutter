@@ -48,6 +48,7 @@ class _HomeViewState extends State<_HomeView> {
       _pushPromptShowing = false;
       return;
     }
+    bloc.add(const HomePushPromptShown());
     final allow = await showPushPromptDialog(context);
     _pushPromptShowing = false;
     bloc.add(HomePushPromptAnswered(allow: allow));
@@ -61,6 +62,7 @@ class _HomeViewState extends State<_HomeView> {
     // Never stack over the level-up dialog (or any other app-level modal).
     await BlockingOverlayGate.waitUntilIdle();
     if (!mounted) return;
+    bloc.add(const HomeCuriosityDialogShown());
     // Barrier tap / back resolve the future too: any dismissal counts as seen.
     await showDialog<void>(
       context: context,

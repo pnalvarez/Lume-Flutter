@@ -31,7 +31,9 @@ abstract interface class IPushDeviceDataSource {
 
   Stream<void> watchTokenRefresh();
 
-  Stream<void> watchNotificationTaps();
+  Stream<int?> watchNotificationTaps();
+
+  Stream<int?> watchForegroundPushes();
 
   /// Stops listening to auth session changes.
   Future<void> dispose();
@@ -237,5 +239,16 @@ final class PushDeviceDataSource implements IPushDeviceDataSource {
   }
 
   @override
-  Stream<void> watchNotificationTaps() => _push.onNotificationTap;
+  Stream<int?> watchNotificationTaps() =>
+      _push.onNotificationTap.map(_attemptOf);
+
+  @override
+  Stream<int?> watchForegroundPushes() =>
+      _push.onForegroundMessage.map(_attemptOf);
+
+  /// The `attempt` the Edge Function puts in the FCM data payload (a string).
+  static int? _attemptOf(PushMessage message) {
+    final attempt = int.tryParse('${message.data['attempt'] ?? ''}');
+    return attempt != null && attempt >= 1 && attempt <= 3 ? attempt : null;
+  }
 }

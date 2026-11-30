@@ -11,6 +11,7 @@ import 'package:lume/layers/domain/usecases/get_profile.dart';
 import 'package:lume/layers/domain/usecases/mark_curiosity_seen.dart';
 import 'package:lume/layers/domain/usecases/get_trail_progress.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_bloc.dart';
+import '../../helpers/fake_curiosity_analytics.dart';
 import '../../helpers/fake_push_prompt.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_body.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_event.dart';
@@ -69,6 +70,7 @@ HomeBloc _bloc(Future<CuriosityDomain?> Function() curiosity) {
     prompt.getPermission,
     prompt.request,
     prompt.register,
+    FakeCuriosityAnalytics(),
   );
 }
 
