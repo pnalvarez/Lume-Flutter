@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lume/common/strings/curiosity_strings.dart';
 import 'package:lume/common/strings/trail_strings.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_body.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_state.dart';
@@ -26,8 +27,10 @@ void main() {
     );
 
     expect(find.byType(HomeLoadingList), findsOneWidget);
-    // Curiosity row + section title + 4 trail cards.
-    expect(find.byType(DisplayAsLoader), findsNWidgets(6));
+    // Curiosities title + curiosity row + trails title + 4 trail cards.
+    expect(find.byType(DisplayAsLoader), findsNWidgets(7));
+    expect(find.text(curiosityHomeSectionTitle), findsOneWidget);
+    expect(find.text(trailHomeSectionTitle), findsOneWidget);
   });
 
   testWidgets('trail detail loading shows 5 submodule shimmers', (

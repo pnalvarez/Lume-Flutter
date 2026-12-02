@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lume/common/strings/curiosity_strings.dart';
 import 'package:lume/layers/domain/helpers/trail_progress_calculator.dart';
 import 'package:lume/layers/domain/models/curiosity/curiosity_domain.dart';
 import 'package:lume/layers/domain/models/game/game_trail_domain.dart';
@@ -146,6 +147,7 @@ void main() {
         HomeState(status: HomeStatus.ready, curiosity: _curiosity()),
         onTap: () => taps++,
       );
+      expect(find.text(curiosityHomeSectionTitle), findsOneWidget);
       expect(find.text('Curiosidade do dia'), findsOneWidget);
       expect(find.text('Título'), findsOneWidget);
       expect(find.byIcon(Icons.lightbulb_outline_rounded), findsOneWidget);
@@ -159,6 +161,7 @@ void main() {
     testWidgets('hidden without curiosity', (tester) async {
       await pump(tester, const HomeState(status: HomeStatus.ready));
       expect(find.byType(CuriositySection), findsNothing);
+      expect(find.text(curiosityHomeSectionTitle), findsNothing);
     });
 
     testWidgets('loading state shows skeleton row', (tester) async {
