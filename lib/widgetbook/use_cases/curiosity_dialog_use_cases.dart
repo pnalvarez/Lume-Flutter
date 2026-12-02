@@ -15,6 +15,9 @@ const _demoImageUrl =
     'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/'
     'Kheops-Pyramid.jpg/960px-Kheops-Pyramid.jpg';
 
+/// Never resolves quickly, so the dialog stays in its loading state.
+const _slowImageUrl = 'https://httpstat.us/200?sleep=600000';
+
 CuriosityDialog _dialog({String? imageUrl, String paragraph = _paragraph}) =>
     CuriosityDialog(
       eyebrow: trailHomeCuriosityEyebrow,
@@ -57,3 +60,11 @@ Widget curiosityDialogLongContent(BuildContext context) => _dialog(
   imageUrl: _demoImageUrl,
   paragraph: List.filled(12, _paragraph).join('\n\n'),
 );
+
+@widgetbook.UseCase(
+  path: '[Lume]/[Screens]/Curiosity Dialog',
+  name: 'Loading (spinner, text hidden)',
+  type: CuriosityDialog,
+)
+Widget curiosityDialogLoading(BuildContext context) =>
+    _dialog(imageUrl: _slowImageUrl);
