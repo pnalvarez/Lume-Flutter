@@ -4,6 +4,7 @@ import 'package:lume_design_system/atoms/spacing/sizes.dart';
 import 'package:lume_design_system/atoms/spacing/spacings.dart';
 import 'package:lume_design_system/atoms/typography/typography.dart' as typ;
 import 'package:lume_design_system/molecules/buttons/lume_button.dart';
+import 'package:lume_design_system/molecules/loaders/circular_loader.dart';
 
 /// Fraction of the screen height the dialog occupies.
 const double _heightFactor = 0.7;
@@ -11,9 +12,11 @@ const double _heightFactor = 0.7;
 /// Modal card with a full-bleed background image, a dark scrim, a title, a
 /// paragraph and a close button.
 ///
-/// Stateless and copy-agnostic: all strings come from the caller. When
-/// [imageUrl] is null/empty or fails to load, a brand gradient is used instead.
-class CuriosityDialog extends StatelessWidget {
+/// Copy-agnostic: all strings come from the caller. While the remote image
+/// loads, an opaque surface with a spinner is shown and the text is hidden
+/// (the close button is hidden too; the barrier/back still dismiss). When [imageUrl] is null/empty or fails
+/// to load, a brand gradient is used and the text is shown immediately.
+class CuriosityDialog extends StatefulWidget {
   const CuriosityDialog({
     super.key,
     required this.title,
@@ -34,10 +37,45 @@ class CuriosityDialog extends StatelessWidget {
   final String? eyebrow;
 
   @override
+  State<CuriosityDialog> createState() => _CuriosityDialogState();
+}
+
+class _CuriosityDialogState extends State<CuriosityDialog> {
+  bool _imageLoaded = false;
+  bool _imageFailed = false;
+
+  @override
+  void didUpdateWidget(CuriosityDialog oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.imageUrl != widget.imageUrl) {
+      _imageLoaded = false;
+      _imageFailed = false;
+    }
+  }
+
+  void _markLoaded() {
+    if (_imageLoaded) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _imageLoaded = true);
+    });
+  }
+
+  void _markFailed() {
+    if (_imageFailed) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _imageFailed = true);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final title = widget.title;
+    final paragraph = widget.paragraph;
+    final eyebrow = widget.eyebrow;
     final cs = Theme.of(context).colorScheme;
-    final url = imageUrl;
-    final hasImage = url != null && url.isNotEmpty;
+    final url = widget.imageUrl;
+    final hasImage = url != null && url.isNotEmpty && !_imageFailed;
+    final isLoading = hasImage && !_imageLoaded;
     final onScrim = cs.onPrimary;
     final height = MediaQuery.sizeOf(context).height * _heightFactor;
 
@@ -68,7 +106,14 @@ class CuriosityDialog extends StatelessWidget {
                   alignment: Alignment.center,
                   width: double.infinity,
                   height: double.infinity,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  frameBuilder: (_, child, frame, sync) {
+                    if (frame != null || sync) _markLoaded();
+                    return child;
+                  },
+                  errorBuilder: (_, _, _) {
+                    _markFailed();
+                    return const SizedBox.shrink();
+                  },
                 ),
               Positioned.fill(
                 child: DecoratedBox(
@@ -84,37 +129,53 @@ class CuriosityDialog extends StatelessWidget {
                   ),
                 ),
               ),
+              if (isLoading)
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: cs.surface,
+                    child: const Center(child: CircularLoader()),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.all(AppSpacings.xl2),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SizedBox(height: AppSpacings.xl3),
-                    if (eyebrow != null) ...[
+                    if (isLoading)
+                      const Spacer()
+                    else ...[
+                      const SizedBox(height: AppSpacings.xl3),
+                      if (eyebrow != null) ...[
+                        Text(
+                          eyebrow,
+                          style: typ.body4Semibold.copyWith(
+                            color: onScrim.withValues(alpha: 0.8),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacings.xs),
+                      ],
                       Text(
-                        eyebrow!,
-                        style: typ.body4Semibold.copyWith(
-                          color: onScrim.withValues(alpha: 0.8),
+                        title,
+                        style: typ.headlineXs.copyWith(color: onScrim),
+                      ),
+                      const SizedBox(height: AppSpacings.s),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          child: Text(
+                            paragraph,
+                            style: typ.body4Light.copyWith(color: onScrim),
+                          ),
                         ),
                       ),
-                      const SizedBox(height: AppSpacings.xs),
                     ],
-                    Text(title, style: typ.headlineXs.copyWith(color: onScrim)),
-                    const SizedBox(height: AppSpacings.s),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        child: Text(
-                          paragraph,
-                          style: typ.body4Light.copyWith(color: onScrim),
-                        ),
+                    if (!isLoading) ...[
+                      const SizedBox(height: AppSpacings.xl),
+                      LumeButton(
+                        label: widget.closeLabel,
+                        onPressed: widget.onClose,
+                        isExpanded: true,
                       ),
-                    ),
-                    const SizedBox(height: AppSpacings.xl),
-                    LumeButton(
-                      label: closeLabel,
-                      onPressed: onClose,
-                      isExpanded: true,
-                    ),
+                    ],
                   ],
                 ),
               ),
