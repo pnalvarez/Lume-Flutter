@@ -62,38 +62,80 @@ class HomeBody extends StatelessWidget {
               : state.greetingName,
           listChildren: [
             if (state.curiosityRow case final curiosity?) ...[
-              Text(
-                curiosityHomeSectionTitle,
-                style: typ.body4Semibold.copyWith(color: cs.primary),
-              ),
-              const SizedBox(height: AppSpacings.m),
-              CuriositySection(
-                curiosity: curiosity,
-                onPressed: onCuriosityPressed,
+              HomeSection(
+                title: curiosityHomeSectionTitle,
+                child: CuriositySection(
+                  curiosity: curiosity,
+                  onPressed: onCuriosityPressed,
+                ),
               ),
               const SizedBox(height: AppSpacings.l),
             ],
-            Text(
-              trailHomeSectionTitle,
-              style: typ.body4Semibold.copyWith(color: cs.primary),
+            HomeSection(
+              title: trailHomeSectionTitle,
+              child: state.trails.isEmpty
+                  ? Text(
+                      trailHomeEmpty,
+                      style: typ.body4Light.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final trail in state.trails) ...[
+                          HomeTrailListItem(
+                            trail: trail,
+                            onPressed: () => onTrailPressed(trail.trailId),
+                          ),
+                          const SizedBox(height: AppSpacings.m),
+                        ],
+                      ],
+                    ),
             ),
-            const SizedBox(height: AppSpacings.m),
-            if (state.trails.isEmpty)
-              Text(
-                trailHomeEmpty,
-                style: typ.body4Light.copyWith(color: cs.onSurfaceVariant),
-              )
-            else
-              for (final trail in state.trails) ...[
-                HomeTrailListItem(
-                  trail: trail,
-                  onPressed: () => onTrailPressed(trail.trailId),
-                ),
-                const SizedBox(height: AppSpacings.m),
-              ],
           ],
         ),
       },
+    );
+  }
+}
+
+/// A titled block of the home scroll: primary semibold [title], an
+/// [AppSpacings.m] gap, then [child]. When [isLoading] the title is rendered
+/// as a skeleton placeholder (the caller wraps [child] itself).
+class HomeSection extends StatelessWidget {
+  const HomeSection({
+    super.key,
+    required this.title,
+    required this.child,
+    this.isLoading = false,
+  });
+
+  final String title;
+  final Widget child;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final titleText = Text(
+      title,
+      style: typ.body4Semibold.copyWith(color: cs.primary),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (isLoading)
+          DisplayAsLoader(
+            borderRadius: BorderRadius.circular(AppRadius.s),
+            child: titleText,
+          )
+        else
+          titleText,
+        const SizedBox(height: AppSpacings.m),
+        child,
+      ],
     );
   }
 }
@@ -128,7 +170,7 @@ class CuriositySection extends StatelessWidget {
   }
 }
 
-/// Skeleton for the trail hub list: section title + 4 trail cards.
+/// Skeleton for the trail hub: curiosities + trails sections (4 trail cards).
 class HomeLoadingList extends StatelessWidget {
   const HomeLoadingList({super.key});
 
@@ -136,55 +178,50 @@ class HomeLoadingList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DisplayAsLoader(
-          borderRadius: BorderRadius.circular(AppRadius.s),
-          child: Text(
-            curiosityHomeSectionTitle,
-            style: typ.body4Semibold.copyWith(color: cs.primary),
-          ),
-        ),
-        const SizedBox(height: AppSpacings.m),
-        DisplayAsLoader(
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          child: CuriositySection(
-            curiosity: const HomeCuriosityUi(
-              id: '',
-              title: curiosityHomeLoadingTitle,
-            ),
-            onPressed: () {},
-          ),
-        ),
-        const SizedBox(height: AppSpacings.l),
-        DisplayAsLoader(
-          borderRadius: BorderRadius.circular(AppRadius.s),
-          child: Text(
-            trailHomeSectionTitle,
-            style: typ.body4Semibold.copyWith(color: cs.primary),
-          ),
-        ),
-        const SizedBox(height: AppSpacings.m),
-        for (var i = 0; i < itemCount; i++) ...[
-          if (i > 0) const SizedBox(height: AppSpacings.m),
-          DisplayAsLoader(
+        HomeSection(
+          title: curiosityHomeSectionTitle,
+          isLoading: true,
+          child: DisplayAsLoader(
             borderRadius: BorderRadius.circular(AppRadius.xl),
-            child: HomeTrailListItem(
-              trail: const HomeTrailCardUi(
-                trailId: 0,
-                title: trailHomeLoadingTrailTitle,
-                emoji: trailHomeEmojiFallback,
-                completedSubmodules: 2,
-                totalSubmodules: 8,
-                progressPercent: 25,
+            child: CuriositySection(
+              curiosity: const HomeCuriosityUi(
+                id: '',
+                title: curiosityHomeLoadingTitle,
               ),
               onPressed: () {},
             ),
           ),
-        ],
+        ),
+        const SizedBox(height: AppSpacings.l),
+        HomeSection(
+          title: trailHomeSectionTitle,
+          isLoading: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < itemCount; i++) ...[
+                if (i > 0) const SizedBox(height: AppSpacings.m),
+                DisplayAsLoader(
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
+                  child: HomeTrailListItem(
+                    trail: const HomeTrailCardUi(
+                      trailId: 0,
+                      title: trailHomeLoadingTrailTitle,
+                      emoji: trailHomeEmojiFallback,
+                      completedSubmodules: 2,
+                      totalSubmodules: 8,
+                      progressPercent: 25,
+                    ),
+                    onPressed: () {},
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
