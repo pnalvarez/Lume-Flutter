@@ -62,7 +62,7 @@ class HomeBody extends StatelessWidget {
               : state.greetingName,
           listChildren: [
             if (state.curiosityRow case final curiosity?) ...[
-              HomeSection(
+              _HomeSection(
                 title: curiosityHomeSectionTitle,
                 child: CuriositySection(
                   curiosity: curiosity,
@@ -71,7 +71,7 @@ class HomeBody extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacings.l),
             ],
-            HomeSection(
+            _HomeSection(
               title: trailHomeSectionTitle,
               child: state.trails.isEmpty
                   ? Text(
@@ -103,9 +103,8 @@ class HomeBody extends StatelessWidget {
 /// A titled block of the home scroll: primary semibold [title], an
 /// [AppSpacings.m] gap, then [child]. When [isLoading] the title is rendered
 /// as a skeleton placeholder (the caller wraps [child] itself).
-class HomeSection extends StatelessWidget {
-  const HomeSection({
-    super.key,
+class _HomeSection extends StatelessWidget {
+  const _HomeSection({
     required this.title,
     required this.child,
     this.isLoading = false,
@@ -181,7 +180,7 @@ class HomeLoadingList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        HomeSection(
+        _HomeSection(
           title: curiosityHomeSectionTitle,
           isLoading: true,
           child: DisplayAsLoader(
@@ -196,7 +195,7 @@ class HomeLoadingList extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacings.l),
-        HomeSection(
+        _HomeSection(
           title: trailHomeSectionTitle,
           isLoading: true,
           child: Column(
