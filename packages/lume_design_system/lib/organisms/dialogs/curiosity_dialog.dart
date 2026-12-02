@@ -92,23 +92,29 @@ class _CuriosityDialogState extends State<CuriosityDialog> {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(AppRadius.xl3),
           child: Stack(
+            // Force every child (image, scrim, content) to the card's full
+            // size instead of letting the Stack shrink to its content.
+            fit: StackFit.expand,
             children: [
-              Positioned.fill(
-                child: hasImage
-                    ? Image.network(
-                        url,
-                        fit: BoxFit.cover,
-                        frameBuilder: (_, child, frame, sync) {
-                          if (frame != null || sync) _markLoaded();
-                          return child;
-                        },
-                        errorBuilder: (_, _, _) {
-                          _markFailed();
-                          return _GradientBackground(cs: cs);
-                        },
-                      )
-                    : _GradientBackground(cs: cs),
-              ),
+              // Always painted so no transparent band shows through the
+              // transparent Dialog while the image loads or has transparency.
+              _GradientBackground(cs: cs),
+              if (hasImage)
+                Image.network(
+                  url,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.center,
+                  width: double.infinity,
+                  height: double.infinity,
+                  frameBuilder: (_, child, frame, sync) {
+                    if (frame != null || sync) _markLoaded();
+                    return child;
+                  },
+                  errorBuilder: (_, _, _) {
+                    _markFailed();
+                    return const SizedBox.shrink();
+                  },
+                ),
               Positioned.fill(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
