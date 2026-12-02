@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lume/layers/domain/models/push/notification_permission.dart';
 import 'package:lume/layers/domain/usecases/get_daily_teaser_status.dart';
@@ -27,9 +29,19 @@ class _SetTeaser implements ISetDailyTeaserEnabled {
   Object? error;
   final requested = <bool>[];
 
+  /// When set, each call waits for its own completer so tests can resolve
+  /// requests out of order.
+  final pending = <Completer<DailyTeaserStatus>>[];
+  var manual = false;
+
   @override
   Future<DailyTeaserStatus> call({required bool enabled}) async {
     requested.add(enabled);
+    if (manual) {
+      final completer = Completer<DailyTeaserStatus>();
+      pending.add(completer);
+      return completer.future;
+    }
     if (error != null) throw error!;
     return result;
   }
@@ -120,8 +132,9 @@ void main() {
       final bloc = seeded(DailyTeaserStatus.disabled);
 
       bloc.add(const NotificationsCuriosityToggled(enabled: true));
-      await bloc.stream.firstWhere((s) => s.curiosityOn);
+      await bloc.stream.firstWhere((s) => !s.isUpdating);
 
+      expect(bloc.state.curiosityOn, isTrue);
       expect(setTeaser.requested, [true]);
       expect(bloc.state.isUpdating, isFalse);
       expect(curiosityAnalytics.calls, ['settingChanged:true']);
@@ -133,8 +146,9 @@ void main() {
       setTeaser.result = DailyTeaserStatus.disabled;
 
       bloc.add(const NotificationsCuriosityToggled(enabled: false));
-      await bloc.stream.firstWhere((s) => !s.curiosityOn);
+      await bloc.stream.firstWhere((s) => !s.isUpdating);
 
+      expect(bloc.state.curiosityOn, isFalse);
       expect(curiosityAnalytics.calls, ['settingChanged:false']);
       await bloc.close();
     });
@@ -159,6 +173,66 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(setTeaser.requested, isEmpty);
+      await bloc.close();
+    });
+
+    test('flips the switch immediately, before the backend answers', () async {
+      final bloc = seeded(DailyTeaserStatus.disabled);
+      setTeaser.manual = true;
+
+      bloc.add(const NotificationsCuriosityToggled(enabled: true));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.curiosityOn, isTrue);
+      expect(bloc.state.canToggle, isTrue);
+      expect(bloc.state.teaser, DailyTeaserStatus.disabled);
+
+      setTeaser.pending.single.complete(DailyTeaserStatus.enabled);
+      await bloc.stream.firstWhere((s) => !s.isUpdating);
+
+      expect(bloc.state.curiosityOn, isTrue);
+      await bloc.close();
+    });
+
+    test('rolls the switch back when the update fails', () async {
+      final bloc = seeded(DailyTeaserStatus.disabled);
+      setTeaser.manual = true;
+
+      bloc.add(const NotificationsCuriosityToggled(enabled: true));
+      await Future<void>.delayed(Duration.zero);
+      expect(bloc.state.curiosityOn, isTrue);
+
+      setTeaser.pending.single.completeError(StateError('offline'));
+      await bloc.stream.firstWhere((s) => s.errorMessage != null);
+
+      expect(bloc.state.curiosityOn, isFalse);
+      expect(bloc.state.isUpdating, isFalse);
+      await bloc.close();
+    });
+
+    test('a stale response does not overwrite a newer press', () async {
+      final bloc = seeded(DailyTeaserStatus.disabled);
+      setTeaser.manual = true;
+
+      bloc.add(const NotificationsCuriosityToggled(enabled: true));
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(const NotificationsCuriosityToggled(enabled: false));
+      await Future<void>.delayed(Duration.zero);
+      expect(setTeaser.requested, [true, false]);
+      expect(bloc.state.curiosityOn, isFalse);
+
+      // The older request answers last-but-one, then the newer one settles.
+      setTeaser.pending[0].complete(DailyTeaserStatus.enabled);
+      await Future<void>.delayed(Duration.zero);
+      expect(bloc.state.curiosityOn, isFalse);
+      expect(bloc.state.isUpdating, isTrue);
+
+      setTeaser.pending[1].complete(DailyTeaserStatus.disabled);
+      await bloc.stream.firstWhere((s) => !s.isUpdating);
+
+      expect(bloc.state.curiosityOn, isFalse);
+      expect(bloc.state.teaser, DailyTeaserStatus.disabled);
+      expect(curiosityAnalytics.calls, ['settingChanged:false']);
       await bloc.close();
     });
 
