@@ -14,7 +14,7 @@ const double _heightFactor = 0.7;
 ///
 /// Copy-agnostic: all strings come from the caller. While the remote image
 /// loads, an opaque surface with a spinner is shown and the text is hidden
-/// (the close button stays available). When [imageUrl] is null/empty or fails
+/// (the close button is hidden too; the barrier/back still dismiss). When [imageUrl] is null/empty or fails
 /// to load, a brand gradient is used and the text is shown immediately.
 class CuriosityDialog extends StatefulWidget {
   const CuriosityDialog({
@@ -138,33 +138,38 @@ class _CuriosityDialogState extends State<CuriosityDialog> {
                     if (isLoading)
                       const Spacer()
                     else ...[
-                        const SizedBox(height: AppSpacings.xl3),
-                        if (eyebrow != null) ...[
-                          Text(
-                            eyebrow,
-                            style: typ.body4Semibold.copyWith(
-                              color: onScrim.withValues(alpha: 0.8),
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacings.xs),
-                        ],
-                        Text(title, style: typ.headlineXs.copyWith(color: onScrim)),
-                        const SizedBox(height: AppSpacings.s),
-                        Expanded(
-                          child: SingleChildScrollView(
-                            child: Text(
-                              paragraph,
-                              style: typ.body4Light.copyWith(color: onScrim),
-                            ),
+                      const SizedBox(height: AppSpacings.xl3),
+                      if (eyebrow != null) ...[
+                        Text(
+                          eyebrow,
+                          style: typ.body4Semibold.copyWith(
+                            color: onScrim.withValues(alpha: 0.8),
                           ),
                         ),
+                        const SizedBox(height: AppSpacings.xs),
+                      ],
+                      Text(
+                        title,
+                        style: typ.headlineXs.copyWith(color: onScrim),
+                      ),
+                      const SizedBox(height: AppSpacings.s),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          child: Text(
+                            paragraph,
+                            style: typ.body4Light.copyWith(color: onScrim),
+                          ),
+                        ),
+                      ),
                     ],
-                    const SizedBox(height: AppSpacings.xl),
-                    LumeButton(
-                      label: widget.closeLabel,
-                      onPressed: widget.onClose,
-                      isExpanded: true,
-                    ),
+                    if (!isLoading) ...[
+                      const SizedBox(height: AppSpacings.xl),
+                      LumeButton(
+                        label: widget.closeLabel,
+                        onPressed: widget.onClose,
+                        isExpanded: true,
+                      ),
+                    ],
                   ],
                 ),
               ),
