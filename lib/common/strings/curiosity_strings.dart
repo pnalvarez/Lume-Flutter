@@ -3,6 +3,9 @@ library;
 
 // --- Home section -----------------------------------------------------------
 
+/// Title of the Home curiosities section (above the curiosity row).
+const String curiosityHomeSectionTitle = 'Curiosidades';
+
 /// Title of the Home curiosity row.
 const String curiosityHomeTitle = 'Curiosidade do dia';
 
