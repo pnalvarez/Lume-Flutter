@@ -62,6 +62,11 @@ class HomeBody extends StatelessWidget {
               : state.greetingName,
           listChildren: [
             if (state.curiosityRow case final curiosity?) ...[
+              Text(
+                curiosityHomeSectionTitle,
+                style: typ.body4Semibold.copyWith(color: cs.primary),
+              ),
+              const SizedBox(height: AppSpacings.m),
               CuriositySection(
                 curiosity: curiosity,
                 onPressed: onCuriosityPressed,
@@ -136,6 +141,14 @@ class HomeLoadingList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        DisplayAsLoader(
+          borderRadius: BorderRadius.circular(AppRadius.s),
+          child: Text(
+            curiosityHomeSectionTitle,
+            style: typ.body4Semibold.copyWith(color: cs.primary),
+          ),
+        ),
+        const SizedBox(height: AppSpacings.m),
         DisplayAsLoader(
           borderRadius: BorderRadius.circular(AppRadius.xl),
           child: CuriositySection(
