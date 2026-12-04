@@ -75,6 +75,9 @@ class _FakeRemoteConfig implements IRemoteConfig {
   bool get dailyCuriosityEnabled => false;
 
   @override
+  bool get lumeMergeEnabled => false;
+
+  @override
   bool get achievementsEnabled => true;
   @override
   String get achievementsFilterLayout => filterLayout;
