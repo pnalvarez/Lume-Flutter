@@ -29,6 +29,7 @@ void main() {
     final config = NoOpRemoteConfig();
     expect(config.arcadeEnabled, isTrue);
     expect(config.achievementsEnabled, isFalse);
+    expect(config.lumeMergeEnabled, isFalse);
     expect(config.achievementsFilterLayout, 'chips');
     expect(
       config.enabledGameSlugs,
@@ -61,6 +62,27 @@ void main() {
     expect(config.achievementsEnabled, isTrue);
     config.setDebugOverride(RemoteConfigKeys.achievementsEnabled, null);
     expect(config.achievementsEnabled, isFalse);
+  });
+
+  test('lume_merge_enabled ships dark and honors debug overrides', () {
+    expect(RemoteConfigKeys.lumeMergeEnabled, 'lume_merge_enabled');
+    expect(RemoteConfigDefaults.lumeMergeEnabled, isFalse);
+    expect(
+      RemoteConfigDefaults.values[RemoteConfigKeys.lumeMergeEnabled],
+      isFalse,
+    );
+
+    final config = NoOpRemoteConfig();
+    expect(config.lumeMergeEnabled, isFalse);
+    expect(
+      config.getBool(RemoteConfigKeys.lumeMergeEnabled, defaultValue: true),
+      isFalse,
+    );
+
+    config.setDebugOverride(RemoteConfigKeys.lumeMergeEnabled, true);
+    expect(config.lumeMergeEnabled, isTrue);
+    config.setDebugOverride(RemoteConfigKeys.lumeMergeEnabled, null);
+    expect(config.lumeMergeEnabled, isFalse);
   });
 
   test('enabledGameSlugs parses JSON and falls back when invalid', () {
@@ -223,6 +245,9 @@ class _RecordingRemoteConfig implements IRemoteConfig {
 
   @override
   bool get dailyCuriosityEnabled => false;
+
+  @override
+  bool get lumeMergeEnabled => false;
 
   @override
   bool get achievementsEnabled => false;
