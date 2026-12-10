@@ -49,6 +49,12 @@ abstract interface class IRemoteConfig {
   /// a console change applies on the next fetch.
   bool get dailyCuriosityEnabled;
 
+  /// Whether [RemoteConfigKeys.lumeMergeEnabled] is on.
+  ///
+  /// Master switch for Lume Merge. Read it when a screen loads so a console
+  /// change applies on the next fetch.
+  bool get lumeMergeEnabled;
+
   /// Achievements filter layout from
   /// [RemoteConfigKeys.achievementsListFilterVariation].
   ///
@@ -95,6 +101,7 @@ abstract final class RemoteConfigDefaults {
     RemoteConfigKeys.arcadeEnabled: arcadeEnabled,
     RemoteConfigKeys.achievementsEnabled: achievementsEnabled,
     RemoteConfigKeys.dailyCuriosityEnabled: dailyCuriosityEnabled,
+    RemoteConfigKeys.lumeMergeEnabled: lumeMergeEnabled,
     RemoteConfigKeys.achievementsListFilterVariation:
         achievementsListFilterVariation,
     RemoteConfigKeys.enabledGameSlugs: enabledGameSlugsJson,
@@ -196,6 +203,16 @@ abstract final class RemoteConfigDefaults {
     fallback: false,
   );
 
+  /// Default for [RemoteConfigKeys.lumeMergeEnabled].
+  ///
+  /// Override at build time with
+  /// `--dart-define=REMOTE_CONFIG_LUME_MERGE_ENABLED=true` (or `false`) for QA
+  /// without changing the Firebase console.
+  static bool get lumeMergeEnabled => boolFromDartDefine(
+    const String.fromEnvironment('REMOTE_CONFIG_LUME_MERGE_ENABLED'),
+    fallback: false,
+  );
+
   /// Default for [RemoteConfigKeys.achievementsListFilterVariation].
   static const achievementsListFilterVariation = 'chips';
 }
@@ -227,6 +244,12 @@ final class NoOpRemoteConfig implements IRemoteConfig {
   bool get dailyCuriosityEnabled => getBool(
     RemoteConfigKeys.dailyCuriosityEnabled,
     defaultValue: RemoteConfigDefaults.dailyCuriosityEnabled,
+  );
+
+  @override
+  bool get lumeMergeEnabled => getBool(
+    RemoteConfigKeys.lumeMergeEnabled,
+    defaultValue: RemoteConfigDefaults.lumeMergeEnabled,
   );
 
   @override
@@ -307,6 +330,12 @@ final class FirebaseRemoteConfigClient implements IRemoteConfig {
   bool get dailyCuriosityEnabled => getBool(
     RemoteConfigKeys.dailyCuriosityEnabled,
     defaultValue: RemoteConfigDefaults.dailyCuriosityEnabled,
+  );
+
+  @override
+  bool get lumeMergeEnabled => getBool(
+    RemoteConfigKeys.lumeMergeEnabled,
+    defaultValue: RemoteConfigDefaults.lumeMergeEnabled,
   );
 
   @override

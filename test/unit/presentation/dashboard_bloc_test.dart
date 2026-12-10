@@ -30,6 +30,9 @@ class _RemoteConfig implements IRemoteConfig {
   bool get dailyCuriosityEnabled => false;
 
   @override
+  bool get lumeMergeEnabled => false;
+
+  @override
   bool get achievementsEnabled => achievements;
 
   @override

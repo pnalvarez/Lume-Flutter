@@ -10,6 +10,9 @@ final class FakeRemoteConfig implements IRemoteConfig {
   bool get dailyCuriosityEnabled => dailyCuriosity;
 
   @override
+  bool get lumeMergeEnabled => false;
+
+  @override
   bool get arcadeEnabled => true;
 
   @override
