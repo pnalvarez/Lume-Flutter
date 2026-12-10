@@ -1,16 +1,18 @@
 import 'package:lume/core/remote_config/remote_config.dart';
 
-/// Minimal [IRemoteConfig] with a mutable Curiosity of the Day flag.
+/// Minimal [IRemoteConfig] with mutable Curiosity of the Day and Lume Merge
+/// flags.
 final class FakeRemoteConfig implements IRemoteConfig {
-  FakeRemoteConfig({this.dailyCuriosity = true});
+  FakeRemoteConfig({this.dailyCuriosity = true, this.lumeMerge = false});
 
   bool dailyCuriosity;
+  bool lumeMerge;
 
   @override
   bool get dailyCuriosityEnabled => dailyCuriosity;
 
   @override
-  bool get lumeMergeEnabled => false;
+  bool get lumeMergeEnabled => lumeMerge;
 
   @override
   bool get arcadeEnabled => true;
