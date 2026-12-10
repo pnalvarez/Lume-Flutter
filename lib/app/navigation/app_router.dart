@@ -1,14 +1,20 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:lume/app/navigation/auth_guard.dart';
+import 'package:lume/app/navigation/merge_guard.dart';
 import 'package:lume/app/navigation/recovery_guard.dart';
 import 'package:lume/app/navigation/app_router.gr.dart';
 
 @AutoRouterConfig(replaceInRouteName: 'Screen|Tab|Page,Route')
 class AppRouter extends RootStackRouter {
-  AppRouter({required this.authGuard, required this.recoveryGuard});
+  AppRouter({
+    required this.authGuard,
+    required this.recoveryGuard,
+    required this.mergeGuard,
+  });
 
   final AuthGuard authGuard;
   final RecoveryGuard recoveryGuard;
+  final MergeGuard mergeGuard;
 
   @override
   List<AutoRouteGuard> get guards => [recoveryGuard];
@@ -42,6 +48,11 @@ class AppRouter extends RootStackRouter {
         AutoRoute(page: AchievementsRoute.page, path: 'achievements'),
         AutoRoute(page: ProfileRoute.page, path: 'progress'),
       ],
+    ),
+    AutoRoute(
+      page: MergeRoute.page,
+      path: '/merge',
+      guards: [authGuard, mergeGuard],
     ),
     AutoRoute(page: TrailDetailRoute.page, path: '/trail/:trailId'),
     AutoRoute(
