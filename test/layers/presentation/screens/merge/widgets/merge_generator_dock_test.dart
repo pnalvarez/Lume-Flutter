@@ -19,7 +19,9 @@ const _globeLocked = [
 ];
 
 Widget _host(Widget child) {
-  return MaterialApp(home: Scaffold(body: Center(child: child)));
+  return MaterialApp(
+    home: Scaffold(body: Center(child: child)),
+  );
 }
 
 Matcher _enabled(bool value) {

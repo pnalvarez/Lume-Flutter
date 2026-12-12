@@ -57,11 +57,7 @@ Widget mergeGeneratorDockUnlocked(BuildContext context) {
   return _dock(_bothUnlocked);
 }
 
-@widgetbook.UseCase(
-  path: _path,
-  name: 'Globe locked',
-  type: MergeGeneratorDock,
-)
+@widgetbook.UseCase(path: _path, name: 'Globe locked', type: MergeGeneratorDock)
 Widget mergeGeneratorDockGlobeLocked(BuildContext context) {
   return _dock(_globeLocked);
 }
