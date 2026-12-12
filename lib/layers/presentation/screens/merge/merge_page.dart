@@ -26,15 +26,6 @@ class MergePage extends StatelessWidget {
             context,
             state.delivery.reaction!,
           ).then((_) => bloc.add(const MergeDeliveryDismissed()));
-      child: BlocBuilder<MergeBloc, MergeState>(
-        builder: (context, state) {
-          return MergeBody(
-            state: state,
-            onBack: () => context.router.maybePop(),
-            onRetry: () => context.read<MergeBloc>().add(const MergeRetried()),
-            onRechargePressed: () =>
-                context.router.push(const MergeRechargeRoute()),
-          );
         },
         child: BlocBuilder<MergeBloc, MergeState>(
           builder: (context, state) {
@@ -43,6 +34,8 @@ class MergePage extends StatelessWidget {
               state: state,
               onBack: () => context.router.maybePop(),
               onRetry: () => bloc.add(const MergeRetried()),
+              onRechargePressed: () =>
+                  context.router.push(const MergeRechargeRoute()),
               onOrderPressed: (orderId) =>
                   bloc.add(MergeOrderDeliveryRequested(orderId)),
               onDeliveryDismissed: () =>
