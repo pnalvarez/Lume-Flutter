@@ -150,6 +150,12 @@ jobs:
             echo "::error::Missing FIREBASE_TOKEN secret. See docs/deploy.md"
             exit 1
           fi
+          # Distribute answers 404 when a group alias does not exist. Create the
+          # Android-only group when it is missing; an existing group makes this
+          # fail, which is fine.
+          firebase appdistribution:group:create "Lume Testers" lume-testers \
+            --project lume-51a38 --token "$FIREBASE_TOKEN" \
+            || echo "::notice::Firebase group lume-testers not created (it probably exists already)"
           RELEASE_NOTES="Tag ${GITHUB_REF_NAME} (${GITHUB_SHA:0:7})"
           firebase appdistribution:distribute build/app/outputs/flutter-apk/app-release.apk \
             --app "$FIREBASE_ANDROID_APP_ID" \

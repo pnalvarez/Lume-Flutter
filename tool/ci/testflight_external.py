@@ -250,9 +250,15 @@ def add_build_to_group(client: AscClient, group_id: str, build_id: str) -> None:
         # 409 can mean "already in the group" or a real conflict: show it, then
         # check the membership instead of assuming.
         print(f"Adding to the group answered 409: {body}")
-    groups = client.request("GET", f"/builds/{build_id}/betaGroups", params={"limit": "200"})
-    member_ids = {g["id"] for g in (groups or {}).get("data") or []}
-    if group_id not in member_ids:
+    # App Store Connect only allows CREATE and DELETE on a build's `betaGroups`
+    # relationship (GET answers 403), so read the membership from the group.
+    builds = client.request(
+        "GET",
+        f"/betaGroups/{group_id}/builds",
+        params={"filter[id]": build_id, "limit": "10"},
+    )
+    member_ids = {b["id"] for b in (builds or {}).get("data") or []}
+    if build_id not in member_ids:
         raise AscError(
             f"The build is not in beta group {group_id} after adding it "
             f"(status {status}): {body}"
