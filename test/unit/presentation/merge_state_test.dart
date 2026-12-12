@@ -130,7 +130,9 @@ void main() {
 
     test('is off when the board is full', () {
       final full = _ready(
-        items: {for (var i = 0; i < MergeBoard.cellCount; i++) i: ('europe', 1)},
+        items: {
+          for (var i = 0; i < MergeBoard.cellCount; i++) i: ('europe', 1),
+        },
       );
 
       expect(full.boardFull, isTrue);
@@ -188,11 +190,7 @@ void main() {
 
     test('an order is ready when the board holds every item', () {
       final card = _ready(
-        items: {
-          0: ('renaissance', 2),
-          1: ('renaissance', 2),
-          2: ('europe', 1),
-        },
+        items: {0: ('renaissance', 2), 1: ('renaissance', 2), 2: ('europe', 1)},
       ).orderCards.single;
 
       expect(card.isReady, isTrue);

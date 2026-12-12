@@ -70,9 +70,7 @@ void main() {
   testWidgets('ready state shows the HUD, orders, board and dock', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      _host(MergeBody(state: _ready(), onBack: () {})),
-    );
+    await tester.pumpWidget(_host(MergeBody(state: _ready(), onBack: () {})));
 
     expect(find.text(mergeTitle), findsOneWidget);
     expect(find.byType(MergeHud), findsOneWidget);

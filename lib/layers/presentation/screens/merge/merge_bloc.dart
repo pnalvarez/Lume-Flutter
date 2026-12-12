@@ -28,11 +28,7 @@ final class MergeBloc extends Bloc<MergeEvent, MergeState> {
       final player = await _getState();
       final catalog = await _getCatalog();
       emit(
-        MergeState(
-          status: MergeStatus.ready,
-          player: player,
-          catalog: catalog,
-        ),
+        MergeState(status: MergeStatus.ready, player: player, catalog: catalog),
       );
     } on Object catch (error) {
       emit(MergeState(status: _failureStatus(error)));
