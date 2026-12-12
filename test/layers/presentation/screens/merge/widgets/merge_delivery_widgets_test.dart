@@ -122,7 +122,9 @@ void main() {
       expect(find.byIcon(Icons.close_rounded), findsNothing);
     });
 
-    testWidgets('a problem shows the message and closes on tap', (tester) async {
+    testWidgets('a problem shows the message and closes on tap', (
+      tester,
+    ) async {
       var dismissed = 0;
       await tester.pumpWidget(
         _host(
