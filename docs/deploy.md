@@ -376,6 +376,14 @@ Which branch is deployed:
 
 CI runs `flutter build web --release -t lib/widgetbook/main.widgetbook.dart --output build/widgetbook`, then `vercel deploy build/widgetbook`. No Firebase / Supabase secrets are needed. Set the Vercel project's *Production Branch* to `main`.
 
+### Widgetbook screenshots for a PR
+
+`.github/workflows/widgetbook-screenshots.yml` builds the Widgetbook web app for a pull request and takes a PNG of each Widgetbook use case the PR adds or changes. It is **not a required check and never runs on its own**: start it with Actions > *Widgetbook screenshots* > *Run workflow* (give the PR number; optionally the Widgetbook paths, one per line), or add the `widgetbook-screenshots` label to the PR (remove and add it again to re-run). A push to the PR does not start it.
+
+- By default it captures the use cases of changed files under `lib/widgetbook/use_cases` that have an explicit `path:` (the convention in `.claude/rules/widgetbook-screens.md`). Use cases without `path:` are listed as skipped, because their Widgetbook path is generated.
+- It uploads the PNGs as the artifact `widgetbook-screenshots-pr<N>` (kept 14 days) and posts or updates one PR comment that links to it. GitHub has no API to embed images in a PR, so download the artifact and drag the images into the PR description or a comment. Screenshots are never committed (see `CLAUDE.md`).
+- No secrets are needed. Fork PRs are refused. At most 12 paths per run.
+
 ## Cost notes
 
 - Android and Web builds run on `ubuntu-latest` (1× GitHub Actions minutes)
