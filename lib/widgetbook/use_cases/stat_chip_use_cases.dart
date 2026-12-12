@@ -34,3 +34,33 @@ Widget statChipShowcase(BuildContext context) {
     ),
   );
 }
+
+@widgetbook.UseCase(name: 'With cap', type: StatChip)
+Widget statChipWithCap(BuildContext context) {
+  final value = context.knobs.string(label: 'Value', initialValue: '7');
+  final cap = context.knobs.string(label: 'Cap', initialValue: '10');
+
+  return Scaffold(
+    body: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          StatChip(
+            icon: Icons.bolt_rounded,
+            label: 'Energy',
+            value: value,
+            cap: cap,
+          ),
+          const SizedBox(height: 12),
+          const StatChip(
+            icon: Icons.bolt_rounded,
+            label: 'Energy',
+            value: '0',
+            cap: '10',
+          ),
+        ],
+      ),
+    ),
+  );
+}

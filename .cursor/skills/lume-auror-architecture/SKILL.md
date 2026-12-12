@@ -47,6 +47,8 @@ core         → Flutter / Dio / Supabase only in approved files
 design system → Flutter only; never `package:lume/` or `package:auror/`
 ```
 
+**Design system is feature-agnostic.** Components and tokens in `packages/lume_design_system` are named by what they are (`AmountBadge`, `SpeechBubble`), take content from the caller and carry no feature vocabulary (`RewardBadge`, `EnergyBar`, `MergeItemTile` are blockers). Feature-specific widgets live in the app and compose DS components. See `.cursor/rules/design-system-agnostic.mdc`.
+
 **Never**
 
 - Presentation → `layers/data`, `package:dio`, `package:supabase_flutter`

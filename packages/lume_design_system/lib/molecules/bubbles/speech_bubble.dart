@@ -6,13 +6,13 @@ import 'package:lume_design_system/atoms/typography/typography.dart' as typ;
 
 /// Speaker avatar beside a bubble with [message].
 ///
-/// The avatar is supplied by the caller (for example the app's brand mark),
-/// so the design system carries no mascot art of its own.
+/// The avatar is supplied by the caller (a logo, a character, an icon), so the
+/// design system carries no character art of its own.
 ///
 /// ```dart
 /// SpeechBubble(
-///   avatar: LumeLogo(size: AppSizes.avatarM),
-///   message: 'Merge two items to make a new one!',
+///   avatar: CircleAvatar(child: Icon(Icons.person)),
+///   message: 'Welcome back!',
 /// )
 /// ```
 class SpeechBubble extends StatelessWidget {

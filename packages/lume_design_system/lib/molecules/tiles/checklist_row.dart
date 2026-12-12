@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:lume_design_system/molecules/badges/amount_badge.dart';
 import 'package:lume_design_system/atoms/spacing/radius.dart';
 import 'package:lume_design_system/atoms/spacing/sizes.dart';
 import 'package:lume_design_system/atoms/spacing/spacings.dart';
 import 'package:lume_design_system/atoms/typography/typography.dart' as typ;
 
-/// Row with a leading check, a [title] and an optional trailing reward.
+/// Row with a leading check, a [title] and an optional [trailing] widget.
 ///
 /// Tap target is at least [AppSizes.touchMin] tall. When [onTap] is null the
 /// row is not interactive.
 ///
 /// ```dart
 /// ChecklistRow(
-///   title: 'Read a card',
+///   title: 'Water the plants',
 ///   done: false,
-///   trailing: RewardBadge(kind: RewardKind.energy, amount: '+2'),
+///   trailing: AmountBadge(text: '+2', icon: Icons.bolt_rounded),
 ///   onTap: () {},
 /// )
 /// ```
@@ -23,7 +24,7 @@ class ChecklistRow extends StatelessWidget {
   /// Whether the item is completed.
   final bool done;
 
-  /// Usually a reward badge.
+  /// Shown at the end of the row, for example an [AmountBadge].
   final Widget? trailing;
 
   final VoidCallback? onTap;
