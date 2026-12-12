@@ -15,19 +15,18 @@ import 'package:lume/layers/presentation/screens/merge/museum/merge_museum_bloc.
 import 'package:lume/layers/presentation/screens/merge/museum/merge_museum_event.dart';
 import 'package:lume/layers/presentation/screens/merge/museum/merge_museum_state.dart';
 
-MergePlayerState _player({int stage = 1, int coins = 150}) =>
-    MergePlayerState(
-      boardSnapshot: const {},
-      energy: 10,
-      energyMax: 100,
-      energyUpdatedAt: DateTime.utc(2026, 12, 12, 9),
-      energyRegenSeconds: 120,
-      coins: coins,
-      museumStage: stage,
-      orders: const [],
-      discoveries: const [],
-      serverTime: DateTime.utc(2026, 12, 12, 9),
-    );
+MergePlayerState _player({int stage = 1, int coins = 150}) => MergePlayerState(
+  boardSnapshot: const {},
+  energy: 10,
+  energyMax: 100,
+  energyUpdatedAt: DateTime.utc(2026, 12, 12, 9),
+  energyRegenSeconds: 120,
+  coins: coins,
+  museumStage: stage,
+  orders: const [],
+  discoveries: const [],
+  serverTime: DateTime.utc(2026, 12, 12, 9),
+);
 
 const _catalog = MergeCatalog(
   items: [],
