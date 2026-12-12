@@ -117,9 +117,13 @@ BEGIN
     RAISE EXCEPTION 'invalid order_delivered payload: order_id is not a uuid' USING ERRCODE = '22023';
   END;
 
-  IF jsonb_typeof(v_items) IS DISTINCT FROM 'array'
-     OR jsonb_array_length(v_items) NOT BETWEEN 1 AND 10 THEN
-    RAISE EXCEPTION 'invalid order_delivered payload: items must be an array of 1 to 10' USING ERRCODE = '22023';
+  IF jsonb_typeof(v_items) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'invalid order_delivered payload: items must be an array' USING ERRCODE = '22023';
+  END IF;
+  -- Separate check: SQL does not guarantee the order of OR terms, and the
+  -- length is only defined for an array.
+  IF jsonb_array_length(v_items) NOT BETWEEN 1 AND 10 THEN
+    RAISE EXCEPTION 'invalid order_delivered payload: items must hold 1 to 10 entries' USING ERRCODE = '22023';
   END IF;
   IF EXISTS (
     SELECT 1 FROM jsonb_array_elements(v_items) AS i(item)
