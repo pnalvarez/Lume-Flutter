@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:lume/core/analytics/analytics.dart';
 import 'package:lume/core/errors/api_exception.dart';
 import 'package:lume/layers/domain/usecases/get_merge_catalog.dart';
 import 'package:lume/layers/domain/usecases/get_merge_state.dart';
@@ -9,15 +10,23 @@ import 'package:lume/layers/presentation/screens/merge/merge_state.dart';
 
 @injectable
 final class MergeBloc extends Bloc<MergeEvent, MergeState> {
-  MergeBloc(this._getState, this._getCatalog, this._watchState)
-    : super(const MergeState()) {
+  MergeBloc(
+    this._getState,
+    this._getCatalog,
+    this._watchState,
+    this._analytics,
+  ) : super(const MergeState()) {
     on<MergeStarted>(_onStarted);
     on<MergeRetried>(_onStarted);
+    on<MergeDiscoveriesFound>(_onDiscoveriesFound);
+    on<MergeDiscoveryShown>(_onDiscoveryShown);
+    on<MergeDiscoveryDismissed>(_onDiscoveryDismissed);
   }
 
   final IGetMergeState _getState;
   final IGetMergeCatalog _getCatalog;
   final IWatchMergeState _watchState;
+  final IAnalytics _analytics;
 
   /// Loads the state and the catalog, then follows the player's row so energy
   /// earned elsewhere (learning, regeneration) shows up without a call from
@@ -40,6 +49,43 @@ final class MergeBloc extends Bloc<MergeEvent, MergeState> {
       onData: (player) => state.copyWith(player: player),
       onError: (_, _) => state,
     );
+  }
+
+  /// Queues the modal of each item once; an item already waiting or missing
+  /// from the catalog is skipped.
+  void _onDiscoveriesFound(
+    MergeDiscoveriesFound event,
+    Emitter<MergeState> emit,
+  ) {
+    final catalog = state.catalog;
+    if (catalog == null) return;
+    final queue = [...state.discoveryQueue];
+    for (final id in event.itemIds) {
+      if (catalog.itemById(id) != null && !queue.contains(id)) queue.add(id);
+    }
+    if (queue.length == state.discoveryQueue.length) return;
+    emit(state.copyWith(discoveryQueue: queue));
+  }
+
+  void _onDiscoveryShown(MergeDiscoveryShown event, Emitter<MergeState> emit) {
+    final discovery = state.currentDiscovery;
+    if (discovery == null) return;
+    _analytics.logEvent(
+      AnalyticsEvents.mergeDiscoveryOpened,
+      parameters: {
+        AnalyticsParams.itemId: discovery.itemId,
+        AnalyticsParams.chain: discovery.chain,
+        AnalyticsParams.level: discovery.level,
+      },
+    );
+  }
+
+  void _onDiscoveryDismissed(
+    MergeDiscoveryDismissed event,
+    Emitter<MergeState> emit,
+  ) {
+    if (state.discoveryQueue.isEmpty) return;
+    emit(state.copyWith(discoveryQueue: state.discoveryQueue.sublist(1)));
   }
 
   static MergeStatus _failureStatus(Object error) {

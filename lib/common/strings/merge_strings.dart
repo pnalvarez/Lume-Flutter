@@ -33,3 +33,9 @@ const String mergeOfflineTitle = 'Sem conexão';
 const String mergeOfflineMessage =
     'O Lume Merge precisa de internet. Conecte-se e tente de novo.';
 const String mergeRetry = 'Tentar de novo';
+
+// New discovery modal.
+const String mergeDiscoveryBanner = 'Nova descoberta!';
+const String mergeDiscoveryCuriosityLabel = 'Curiosidade';
+const String mergeDiscoveryLearnMore = 'Quer saber mais?';
+const String mergeDiscoveryClose = 'Continuar';

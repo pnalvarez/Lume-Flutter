@@ -4,6 +4,7 @@ import 'package:lume/layers/domain/models/merge/merge_board.dart';
 import 'package:lume/layers/domain/models/merge/merge_catalog.dart';
 import 'package:lume/layers/domain/models/merge/merge_item.dart';
 import 'package:lume/layers/domain/models/merge/merge_player_state.dart';
+import 'package:lume/layers/presentation/screens/merge/widgets/merge_discovery_dialog.dart';
 import 'package:lume/layers/presentation/screens/merge/widgets/merge_generator_dock.dart';
 import 'package:lume/layers/presentation/screens/merge/widgets/merge_order_card.dart';
 
@@ -29,6 +30,7 @@ final class MergeState {
     this.status = MergeStatus.loading,
     this.player,
     this.catalog,
+    this.discoveryQueue = const [],
   });
 
   final MergeStatus status;
@@ -38,6 +40,10 @@ final class MergeState {
 
   /// Orders and items. Null until the first load succeeds.
   final MergeCatalog? catalog;
+
+  /// Ids of the catalog items whose new discovery modal is waiting, first
+  /// one on screen.
+  final List<String> discoveryQueue;
 
   bool get isLoading => status == MergeStatus.loading;
   bool get isError => status == MergeStatus.error;
@@ -147,15 +153,38 @@ final class MergeState {
     );
   }
 
+  /// The discovery the modal shows now, or null when none is waiting or the
+  /// catalog does not know the item.
+  MergeDiscoveryUi? get currentDiscovery {
+    final data = catalog;
+    if (data == null || discoveryQueue.isEmpty) return null;
+    final item = data.itemById(discoveryQueue.first);
+    if (item == null) return null;
+    final image = item.detailImageRef;
+    return MergeDiscoveryUi(
+      itemId: item.id,
+      chain: item.chain,
+      level: item.level,
+      name: item.name,
+      creatorOrPeriod: item.creatorOrPeriod,
+      curiosity: item.curiosity,
+      detailImageUrl: image != null && image.startsWith('http') ? image : null,
+      trailId: item.trailId,
+      submoduleId: item.submoduleId,
+    );
+  }
+
   MergeState copyWith({
     MergeStatus? status,
     MergePlayerState? player,
     MergeCatalog? catalog,
+    List<String>? discoveryQueue,
   }) {
     return MergeState(
       status: status ?? this.status,
       player: player ?? this.player,
       catalog: catalog ?? this.catalog,
+      discoveryQueue: discoveryQueue ?? this.discoveryQueue,
     );
   }
 
@@ -164,8 +193,10 @@ final class MergeState {
       other is MergeState &&
       other.status == status &&
       identical(other.player, player) &&
-      identical(other.catalog, catalog);
+      identical(other.catalog, catalog) &&
+      listEquals(other.discoveryQueue, discoveryQueue);
 
   @override
-  int get hashCode => Object.hash(status, player, catalog);
+  int get hashCode =>
+      Object.hash(status, player, catalog, Object.hashAll(discoveryQueue));
 }

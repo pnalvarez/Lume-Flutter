@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lume/core/analytics/analytics.dart';
 import 'package:lume/core/errors/api_exception.dart';
 import 'package:lume/layers/domain/models/merge/merge_catalog.dart';
 import 'package:lume/layers/domain/models/merge/merge_player_state.dart';
@@ -11,6 +12,8 @@ import 'package:lume/layers/domain/usecases/watch_merge_state.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_bloc.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_event.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_state.dart';
+
+import '../../helpers/fake_analytics.dart';
 
 MergePlayerState _player({int energy = 10, int coins = 0}) => MergePlayerState(
   boardSnapshot: const {},
@@ -25,7 +28,31 @@ MergePlayerState _player({int energy = 10, int coins = 0}) => MergePlayerState(
   serverTime: DateTime.utc(2026, 12, 12, 9),
 );
 
-const _catalog = MergeCatalog(items: [], orders: [], museumStages: []);
+const _catalog = MergeCatalog(
+  items: [
+    MergeCatalogItem(
+      id: 'item-1',
+      generator: 'easel',
+      chain: 'renaissance',
+      level: 1,
+      name: 'Lápis',
+      creatorOrPeriod: 'Renascimento',
+      curiosity: 'Usado em esboços.',
+    ),
+    MergeCatalogItem(
+      id: 'item-2',
+      generator: 'easel',
+      chain: 'renaissance',
+      level: 2,
+      name: 'Papel',
+      creatorOrPeriod: 'Renascimento',
+      curiosity: 'Base dos estudos.',
+      trailId: 7,
+    ),
+  ],
+  orders: [],
+  museumStages: [],
+);
 
 class _GetState implements IGetMergeState {
   _GetState(this.results);
@@ -64,8 +91,10 @@ void main() {
   late _GetState getState;
   late _GetCatalog getCatalog;
   late _Watch watch;
+  late FakeAnalytics analytics;
 
   setUp(() {
+    analytics = FakeAnalytics();
     getState = _GetState([_player()]);
     getCatalog = _GetCatalog();
     watch = _Watch();
@@ -73,7 +102,7 @@ void main() {
 
   tearDown(() async => watch.updates.close());
 
-  MergeBloc build() => MergeBloc(getState, getCatalog, watch);
+  MergeBloc build() => MergeBloc(getState, getCatalog, watch, analytics);
 
   test('starts loading', () {
     expect(build().state.isLoading, isTrue);
@@ -185,4 +214,101 @@ void main() {
       expect(getState.calls, 2);
     },
   );
+
+  group('new discovery', () {
+    Future<MergeBloc> started() async {
+      final bloc = build()..add(const MergeStarted());
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      return bloc;
+    }
+
+    test('found items are queued once, in order', () async {
+      final bloc = await started();
+      bloc
+        ..add(const MergeDiscoveriesFound(['item-1', 'item-2']))
+        ..add(const MergeDiscoveriesFound(['item-2']));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.discoveryQueue, ['item-1', 'item-2']);
+      expect(bloc.state.currentDiscovery?.itemId, 'item-1');
+      await bloc.close();
+    });
+
+    test('items missing from the catalog are skipped', () async {
+      final bloc = await started();
+      bloc.add(const MergeDiscoveriesFound(['unknown']));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.discoveryQueue, isEmpty);
+      expect(bloc.state.currentDiscovery, isNull);
+      await bloc.close();
+    });
+
+    test('nothing is queued before the catalog is loaded', () async {
+      final bloc = build()..add(const MergeDiscoveriesFound(['item-1']));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.discoveryQueue, isEmpty);
+      await bloc.close();
+    });
+
+    test('shown logs merge_discovery_opened for the current item', () async {
+      final bloc = await started();
+      bloc.add(const MergeDiscoveriesFound(['item-2']));
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(const MergeDiscoveryShown());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(analytics.events, hasLength(1));
+      expect(
+        analytics.events.single.name,
+        AnalyticsEvents.mergeDiscoveryOpened,
+      );
+      expect(analytics.events.single.parameters, {
+        AnalyticsParams.itemId: 'item-2',
+        AnalyticsParams.chain: 'renaissance',
+        AnalyticsParams.level: 2,
+      });
+      await bloc.close();
+    });
+
+    test('shown with nothing queued logs nothing', () async {
+      final bloc = await started();
+      bloc.add(const MergeDiscoveryShown());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(analytics.events, isEmpty);
+      await bloc.close();
+    });
+
+    test('dismissed moves on to the next discovery', () async {
+      final bloc = await started();
+      bloc.add(const MergeDiscoveriesFound(['item-1', 'item-2']));
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(const MergeDiscoveryDismissed());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.currentDiscovery?.itemId, 'item-2');
+
+      bloc.add(const MergeDiscoveryDismissed());
+      bloc.add(const MergeDiscoveryDismissed());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.discoveryQueue, isEmpty);
+      await bloc.close();
+    });
+
+    test('a player update keeps the queue', () async {
+      final bloc = await started();
+      bloc.add(const MergeDiscoveriesFound(['item-1']));
+      await Future<void>.delayed(Duration.zero);
+      watch.updates.add(_player(energy: 3));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.energy, 3);
+      expect(bloc.state.discoveryQueue, ['item-1']);
+      await bloc.close();
+    });
+  });
 }
