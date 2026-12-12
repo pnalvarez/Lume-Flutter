@@ -14,8 +14,10 @@ const _reaction = MergeDeliveryReaction(
   curiosity: 'Mapas antigos tinham monstros nos oceanos.',
 );
 
-Widget _host(Widget child) =>
-    MaterialApp(theme: lumeLightTheme(), home: Scaffold(body: child));
+Widget _host(Widget child) => MaterialApp(
+  theme: lumeLightTheme(),
+  home: Scaffold(body: child),
+);
 
 void main() {
   group('MergeDeliveryDialog', () {

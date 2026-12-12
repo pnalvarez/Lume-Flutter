@@ -54,10 +54,7 @@ Map<String, Object?> _snapshot(Map<int, (String, int)> items) => {
 };
 
 MergePlayerState _player({
-  Map<int, (String, int)> items = const {
-    4: ('europe', 2),
-    5: ('americas', 1),
-  },
+  Map<int, (String, int)> items = const {4: ('europe', 2), 5: ('americas', 1)},
   int coins = 0,
   List<String> orderIds = const ['o1'],
 }) {
@@ -235,7 +232,9 @@ void main() {
   blocTest<MergeBloc, MergeState>(
     'an order the board cannot cover is not sent',
     build: () {
-      getState = _GetState([_player(items: const {5: ('americas', 1)})]);
+      getState = _GetState([
+        _player(items: const {5: ('americas', 1)}),
+      ]);
       return build();
     },
     act: (bloc) async {
