@@ -1,0 +1,35 @@
+name: tmp format diff
+on:
+  push:
+    branches: [tmp-format-diff]
+permissions:
+  contents: read
+jobs:
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Show what dart format would change
+        run: |
+          set -u
+          for b in issue-257 issue-258 issue-259; do
+            echo "######## $b"
+            git checkout -q -f "origin/$b"
+            mapfile -t files < <(
+              git diff --name-only --diff-filter=ACMR origin/main |
+                grep '\.dart$' |
+                grep -vE '\.(g|gr|freezed|config|mocks)\.dart$' |
+                grep -v 'widgetbook.app.directories.g.dart'
+            )
+            dart format "${files[@]}" || true
+            git --no-pager diff
+            git checkout -q -f .
+          done
