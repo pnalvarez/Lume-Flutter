@@ -34,8 +34,14 @@ permissions:
   pull-requests: write
   issues: write
 
+# Concurrency is decided before the job's `if`, so a label that is not ours
+# (for example `bug`) must not share the group with a real capture and cancel
+# it: those runs get their own group and finish at once, skipped.
 concurrency:
-  group: widgetbook-screenshots-${{ inputs.pr_number || github.event.pull_request.number }}
+  group: >-
+    widgetbook-screenshots-${{ inputs.pr_number || github.event.pull_request.number }}-${{
+    (github.event_name == 'workflow_dispatch' || github.event.label.name == 'widgetbook-screenshots')
+    && 'capture' || github.run_id }}
   cancel-in-progress: true
 
 env:

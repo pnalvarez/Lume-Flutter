@@ -31,9 +31,9 @@ from pathlib import Path
 from urllib.parse import quote
 
 USE_CASE_DIR = "lib/widgetbook/use_cases"
-_ANNOTATION = re.compile(r"@widgetbook\.UseCase\(([^)]*)\)")
-_PATH = re.compile(r"""\bpath:\s*(['"])(.*?)\1""")
-_NAME = re.compile(r"""\bname:\s*(['"])(.*?)\1""")
+_ANNOTATION = re.compile(r"@widgetbook\.UseCase\(")
+_PATH = re.compile(r"""\bpath:\s*(['"])((?:\\.|(?!\1).)*)\1""")
+_NAME = re.compile(r"""\bname:\s*(['"])((?:\\.|(?!\1).)*)\1""")
 _HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 
 
@@ -42,41 +42,101 @@ class UseCase:
     """One @widgetbook.UseCase and the lines it spans in its file."""
 
     file: str
-    name: str
+    name: str | None
     path: str | None
     start: int
     end: int
 
     @property
     def widgetbook_path(self) -> str | None:
-        """The path Widgetbook shows, or None when it is generated."""
-        if self.path is None:
+        """The path Widgetbook shows, or None when it is generated or the
+        annotation could not be read."""
+        if self.path is None or self.name is None:
             return None
         return f"{self.path.rstrip('/')}/{self.name}"
+
+    @property
+    def label(self) -> str:
+        """How a skipped use case is named in the report."""
+        return f"{self.file}: {self.name or f'line {self.start}'}"
+
+
+def _unescape(value: str) -> str:
+    """A Dart string literal's value: backslash escapes of one character."""
+    return re.sub(r"\\(.)", r"\1", value)
+
+
+def _annotation_arguments(source: str, open_paren: int) -> str | None:
+    """The text between the parentheses that open at `open_paren`. Parentheses
+    inside a quoted string do not count. None when they never close."""
+    depth = 0
+    quote: str | None = None
+    index = open_paren
+    while index < len(source):
+        char = source[index]
+        if quote is not None:
+            if char == "\\":
+                index += 1
+            elif char == quote:
+                quote = None
+        elif char in "'\"":
+            quote = char
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                return source[open_paren + 1 : index]
+        index += 1
+    return None
+
+
+def _declaration_end(lines: list[str], annotation_end: int) -> int | None:
+    """Last line (1-based) of the function under an annotation, or None.
+
+    The first unindented line after the annotation starts the declaration. A
+    block body ends at the next line that is just `}`; an arrow body ends at
+    the first line that ends with `;`."""
+    start = annotation_end  # 0-based index of the line after the annotation
+    while start < len(lines) and not lines[start].strip():
+        start += 1
+    if start >= len(lines):
+        return None
+    head = lines[start]
+    arrow = head.find("=>")
+    brace = head.find("{")
+    if arrow != -1 and (brace == -1 or arrow < brace):
+        for index in range(start, len(lines)):
+            if lines[index].rstrip().endswith(";"):
+                return index + 1
+        return None
+    for index in range(start, len(lines)):
+        if lines[index].rstrip() == "}":
+            return index + 1
+    return None
 
 
 def find_use_cases(source: str, file: str = "") -> list[UseCase]:
     """Finds the use cases in a Dart file. A use case spans from its
-    annotation to the line before the next annotation (or the end)."""
-    matches = list(_ANNOTATION.finditer(source))
-    total_lines = source.count("\n") + 1
+    annotation to the end of the function below it, so a helper written after
+    the last use case does not count as touching it."""
+    lines = source.split("\n")
     found: list[UseCase] = []
-    for index, match in enumerate(matches):
-        args = match.group(1)
-        name = _NAME.search(args)
-        if name is None:
-            continue
-        path = _PATH.search(args)
+    for match in _ANNOTATION.finditer(source):
+        arguments = _annotation_arguments(source, match.end() - 1)
         start = source.count("\n", 0, match.start()) + 1
-        if index + 1 < len(matches):
-            end = source.count("\n", 0, matches[index + 1].start())
-        else:
-            end = total_lines
+        if arguments is None:
+            found.append(UseCase(file, None, None, start, start))
+            continue
+        close = source.count("\n", 0, match.end() + len(arguments)) + 1
+        name = _NAME.search(arguments)
+        path = _PATH.search(arguments)
+        end = _declaration_end(lines, close) or close
         found.append(
             UseCase(
                 file=file,
-                name=name.group(2),
-                path=path.group(2) if path else None,
+                name=_unescape(name.group(2)) if name else None,
+                path=_unescape(path.group(2)) if path else None,
                 start=start,
                 end=end,
             )
@@ -114,7 +174,7 @@ def _git(*args: str) -> str:
 
 def changed_use_cases(base: str) -> list[UseCase]:
     names = _git(
-        "diff", "--name-only", "--diff-filter=AM", f"{base}...HEAD",
+        "diff", "--name-only", "--diff-filter=AMR", f"{base}...HEAD",
         "--", USE_CASE_DIR,
     ).split()
     result: list[UseCase] = []
@@ -140,7 +200,7 @@ def cmd_paths(args: argparse.Namespace) -> int:
         paths = []
         for use_case in changed_use_cases(args.base):
             if use_case.widgetbook_path is None:
-                skipped.append(f"{use_case.file}: {use_case.name}")
+                skipped.append(use_case.label)
             elif use_case.widgetbook_path not in paths:
                 paths.append(use_case.widgetbook_path)
     over = paths[args.max:]

@@ -24,6 +24,10 @@ Widget statChipShowcase(BuildContext context) {
   type: _TokenSection,
 )
 Widget cells(BuildContext context) => const SizedBox();
+
+Widget helperAfterTheLastUseCase() {
+  return const SizedBox();
+}
 """
 
 
@@ -40,17 +44,57 @@ class FindUseCasesTest(unittest.TestCase):
     def test_a_case_without_path_has_no_widgetbook_path(self):
         self.assertIsNone(w.find_use_cases(SOURCE)[1].path)
 
-    def test_spans_run_to_the_next_annotation(self):
+    def test_a_span_ends_with_its_function(self):
+        lines = SOURCE.split("\n")
         first, second, third = w.find_use_cases(SOURCE)
         self.assertEqual(first.start, 3)
-        self.assertEqual(first.end, second.start - 1)
-        self.assertEqual(third.end, SOURCE.count("\n") + 1)
+        self.assertEqual(lines[first.end - 1], "}")  # block body
+        self.assertEqual(first.end, 10)
+        self.assertEqual(second.end, 15)
+        self.assertGreater(third.end, third.start + 3)  # arrow body
+        self.assertTrue(lines[third.end - 1].endswith("SizedBox();"))
 
-    def test_an_annotation_without_a_name_is_ignored(self):
-        self.assertEqual(
-            w.find_use_cases("@widgetbook.UseCase(type: A)\nWidget a() => b;"),
-            [],
+    def test_a_helper_after_the_last_use_case_is_not_part_of_it(self):
+        third = w.find_use_cases(SOURCE)[2]
+        helper_line = SOURCE.split("\n").index(
+            "Widget helperAfterTheLastUseCase() {") + 1
+        self.assertLess(third.end, helper_line)
+        self.assertEqual(w.touched([third], {helper_line + 1}), [])
+
+    def test_parentheses_inside_strings_are_part_of_the_value(self):
+        source = (
+            "@widgetbook.UseCase(\n"
+            "  path: '[Lume]/[Screens]/Merge (beta)',\n"
+            "  name: 'Default (loading)',\n"
+            "  type: MergeBody,\n"
+            ")\n"
+            "Widget a(BuildContext context) => const MergeBody();\n"
         )
+        (case,) = w.find_use_cases(source)
+        self.assertEqual(
+            case.widgetbook_path,
+            "[Lume]/[Screens]/Merge (beta)/Default (loading)",
+        )
+
+    def test_an_escaped_quote_does_not_end_the_string(self):
+        source = (
+            "@widgetbook.UseCase(path: 'A', name: 'It\\'s (ok)', type: T)\n"
+            "Widget a() => b;\n"
+        )
+        (case,) = w.find_use_cases(source)
+        self.assertEqual(case.name, "It's (ok)")
+
+    def test_an_annotation_that_never_closes_is_reported_not_dropped(self):
+        (case,) = w.find_use_cases("@widgetbook.UseCase(path: 'A', name: 'B'\n")
+        self.assertIsNone(case.widgetbook_path)
+        self.assertIn("line 1", case.label)
+
+    def test_an_annotation_without_a_name_is_reported_not_dropped(self):
+        (case,) = w.find_use_cases(
+            "@widgetbook.UseCase(type: A)\nWidget a() => b;", "x.dart"
+        )
+        self.assertIsNone(case.widgetbook_path)
+        self.assertEqual(case.label, "x.dart: line 1")
 
 
 class AddedLinesTest(unittest.TestCase):
