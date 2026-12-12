@@ -1,7 +1,7 @@
 -- #269 Lume Merge: museum evolution.
 -- Epic #247. Idempotent. One transaction. Rollback: 04_merge_museum.rollback.sql.
--- Depends on 01_merge_catalog.sql (#250) and 02_merge_player_state.sql (#251).
--- Apply right after 02: its dispatcher calls the handler below. DO NOT apply
+-- Depends on 01_merge_catalog.sql (#250), 02_merge_player_state.sql (#251) and
+-- 03_merge_orders.sql (#268). Apply right after 03: the 02 dispatcher calls the handler below. DO NOT apply
 -- without owner go-ahead. Dry-run with BEGIN + RAISE EXCEPTION. Tests:
 -- tests/04_merge_museum_test.sql (rolls back).
 --
@@ -16,7 +16,7 @@
 -- What a stage unlocks (second generator, wings, hall) comes from the catalog
 -- column unlocks and is returned by merge_get_state as "unlocks": every key of
 -- every stage up to the player's, in stage order. Orders for the new stage are
--- issued by the next merge_get_state read once orders land (#268); the player
+-- issued by the next merge_get_state read (03_merge_orders.sql); the player
 -- row update wakes the realtime watcher, so the app re-reads right away.
 --
 -- Trust: coins come from delivered orders (#268), which a modified client can
