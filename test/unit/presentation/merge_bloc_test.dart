@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lume/core/analytics/analytics.dart';
+import 'package:lume/core/analytics/merge_analytics.dart';
+import 'package:lume/core/analytics/merge_analytics_events.dart';
+import 'package:lume/core/analytics/merge_analytics_params.dart';
 import 'package:lume/core/errors/api_exception.dart';
 import 'package:lume/layers/domain/models/merge/merge_catalog.dart';
 import 'package:lume/layers/domain/models/merge/merge_player_state.dart';
@@ -98,11 +100,13 @@ void main() {
     getState = _GetState([_player()]);
     getCatalog = _GetCatalog();
     watch = _Watch();
+    analytics = FakeAnalytics();
   });
 
   tearDown(() async => watch.updates.close());
 
-  MergeBloc build() => MergeBloc(getState, getCatalog, watch, analytics);
+  MergeBloc build() =>
+      MergeBloc(getState, getCatalog, watch, MergeAnalytics(analytics));
 
   test('starts loading', () {
     expect(build().state.isLoading, isTrue);
@@ -273,15 +277,12 @@ void main() {
       bloc.add(const MergeDiscoveryShown());
       await Future<void>.delayed(Duration.zero);
 
-      expect(analytics.events, hasLength(1));
-      expect(
-        analytics.events.single.name,
-        AnalyticsEvents.mergeDiscoveryOpened,
-      );
-      expect(analytics.events.single.parameters, {
-        AnalyticsParams.itemId: 'item-2',
-        AnalyticsParams.chain: 'renaissance',
-        AnalyticsParams.level: 2,
+      expect(analytics.events.map((e) => e.name), [
+        MergeAnalyticsEvents.mergeOpened,
+        MergeAnalyticsEvents.mergeDiscoveryOpened,
+      ]);
+      expect(analytics.events.last.parameters, {
+        MergeAnalyticsParams.itemId: 'item-2',
       });
       await bloc.close();
     });
@@ -291,7 +292,9 @@ void main() {
       bloc.add(const MergeDiscoveryShown());
       await Future<void>.delayed(Duration.zero);
 
-      expect(analytics.events, isEmpty);
+      expect(analytics.events.map((e) => e.name), [
+        MergeAnalyticsEvents.mergeOpened,
+      ]);
       await bloc.close();
     });
 
@@ -324,4 +327,22 @@ void main() {
       await bloc.close();
     });
   });
+
+  blocTest<MergeBloc, MergeState>(
+    'started logs merge_opened once and retry does not log it again',
+    build: () {
+      getState = _GetState([const ApiNetworkException(), _player()]);
+      return build();
+    },
+    act: (bloc) async {
+      bloc.add(const MergeStarted());
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(const MergeRetried());
+    },
+    verify: (bloc) {
+      expect(analytics.events.map((e) => e.name), ['merge_opened']);
+      expect(analytics.events.single.parameters, isNull);
+    },
+  );
 }

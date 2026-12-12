@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
-import 'package:lume/core/analytics/analytics.dart';
+import 'package:lume/core/analytics/merge_analytics.dart';
 import 'package:lume/core/errors/api_exception.dart';
 import 'package:lume/layers/domain/usecases/get_merge_catalog.dart';
 import 'package:lume/layers/domain/usecases/get_merge_state.dart';
@@ -12,8 +12,8 @@ import 'package:lume/layers/presentation/screens/merge/merge_state.dart';
 final class MergeBloc extends Bloc<MergeEvent, MergeState> {
   MergeBloc(this._getState, this._getCatalog, this._watchState, this._analytics)
     : super(const MergeState()) {
-    on<MergeStarted>(_onStarted);
-    on<MergeRetried>(_onStarted);
+    on<MergeStarted>(_onOpened);
+    on<MergeRetried>(_onLoad);
     on<MergeDiscoveriesFound>(_onDiscoveriesFound);
     on<MergeDiscoveryShown>(_onDiscoveryShown);
     on<MergeDiscoveryDismissed>(_onDiscoveryDismissed);
@@ -22,7 +22,14 @@ final class MergeBloc extends Bloc<MergeEvent, MergeState> {
   final IGetMergeState _getState;
   final IGetMergeCatalog _getCatalog;
   final IWatchMergeState _watchState;
-  final IAnalytics _analytics;
+  final IMergeAnalytics _analytics;
+
+  /// Logs `merge_opened` once per screen open, then loads. A retry only
+  /// loads again, so it never counts as another open.
+  Future<void> _onOpened(MergeStarted event, Emitter<MergeState> emit) {
+    _analytics.mergeOpened();
+    return _onLoad(event, emit);
+  }
 
   /// Items whose modal was already queued in this session, so a dismissed item
   /// is not shown again if the same id is found twice.
@@ -31,7 +38,7 @@ final class MergeBloc extends Bloc<MergeEvent, MergeState> {
   /// Loads the state and the catalog, then follows the player's row so energy
   /// earned elsewhere (learning, regeneration) shows up without a call from
   /// the app. A failed refresh after the first load keeps the last state.
-  Future<void> _onStarted(MergeEvent event, Emitter<MergeState> emit) async {
+  Future<void> _onLoad(MergeEvent event, Emitter<MergeState> emit) async {
     emit(const MergeState());
     try {
       final player = await _getState();
@@ -72,14 +79,7 @@ final class MergeBloc extends Bloc<MergeEvent, MergeState> {
   void _onDiscoveryShown(MergeDiscoveryShown event, Emitter<MergeState> emit) {
     final discovery = state.currentDiscovery;
     if (discovery == null) return;
-    _analytics.logEvent(
-      AnalyticsEvents.mergeDiscoveryOpened,
-      parameters: {
-        AnalyticsParams.itemId: discovery.itemId,
-        AnalyticsParams.chain: discovery.chain,
-        AnalyticsParams.level: discovery.level,
-      },
-    );
+    _analytics.discoveryOpened(itemId: discovery.itemId);
   }
 
   void _onDiscoveryDismissed(
