@@ -17,6 +17,7 @@ class MergePlayerState {
     required this.discoveries,
     required this.serverTime,
     this.unlocks = const [],
+    this.energyGrantedToday = const [],
   });
 
   /// Last saved board; empty before the first `board_saved` event.
@@ -37,6 +38,11 @@ class MergePlayerState {
   /// Keys unlocked by the museum stages reached so far, in stage order (for
   /// example `generator:globe`).
   final List<String> unlocks;
+
+  /// Ledger reasons of the energy grants the server made today (the backend's
+  /// day), for example `learning:card_read`. A reason shows once per grant, so
+  /// a repeated reason may appear more than once.
+  final List<String> energyGrantedToday;
   final List<MergePlayerOrder> orders;
   final List<MergeDiscovery> discoveries;
 
