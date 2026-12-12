@@ -30,4 +30,10 @@ abstract final class RemoteConfigKeys {
   ///
   /// In-app default: `false` (ship dark until the console turns it on).
   static const dailyCuriosityEnabled = 'daily_curiosity_enabled';
+
+  /// Master switch for Lume Merge. Feature tickets gate every Lume Merge
+  /// surface on this flag.
+  ///
+  /// In-app default: `false` (ship dark until the console turns it on).
+  static const lumeMergeEnabled = 'lume_merge_enabled';
 }

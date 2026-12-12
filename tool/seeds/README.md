@@ -26,3 +26,12 @@ SELECT count(*) FROM visual_content WHERE game_slug = 'rostos_historia';
 SELECT count(*) FROM visual_questions WHERE game_slug = 'rostos_historia';
 -- 100
 ```
+
+## `merge/` (Lume Merge catalog, #250)
+
+`01_merge_catalog.sql` creates and seeds the read-only Lume Merge catalog (epic #247): `merge_items` (32 items: Easel with Renaissance and Impressionism, Globe with Europe and the Americas, 8 levels each), `merge_orders` (20 orders) and `merge_museum_stages` (5 stages). RLS is `SELECT` for `authenticated` only; the app cannot write. Idempotent (`ON CONFLICT DO NOTHING`), so re-applying never overwrites tuned content. Pair file: `01_merge_catalog.rollback.sql`.
+
+- Numbers (coin costs, rewards, stage gating) are starting hypotheses, not validated balance.
+- `detail_image_ref` is left `NULL`: where the detail images come from and where they are hosted is still open (#250). `trail_id` / `submodule_id` are optional links to `modulos` / `submodulos`.
+- Apply only with the owner's go-ahead, then run the `-- Verify` queries at the bottom of the file. Run the Supabase advisors afterwards.
+

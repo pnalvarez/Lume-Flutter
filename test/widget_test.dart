@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lume/app/lume_app.dart';
 import 'package:lume/app/navigation/app_router.dart';
 import 'package:lume/app/navigation/auth_guard.dart';
+import 'package:lume/app/navigation/merge_guard.dart';
 import 'package:lume/app/navigation/recovery_guard.dart';
 import 'package:lume/common/strings/auth_strings.dart';
 import 'package:lume/core/analytics/analytics.dart';
@@ -20,6 +21,7 @@ import 'package:lume/layers/presentation/shared/lume_logo.dart';
 import 'package:lume_design_system/theme/lume_theme.dart';
 
 import 'helpers/fake_auth_session_provider.dart';
+import 'helpers/fake_remote_config.dart';
 
 class _PendingRestoreSession implements IRestoreSession {
   @override
@@ -63,6 +65,7 @@ void main() {
     final router = AppRouter(
       authGuard: AuthGuard(session),
       recoveryGuard: RecoveryGuard(session),
+      mergeGuard: MergeGuard(FakeRemoteConfig()),
     );
 
     await tester.pumpWidget(
