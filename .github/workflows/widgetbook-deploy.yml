@@ -1,0 +1,89 @@
+# Deploys Widgetbook to its Vercel project every time main changes.
+#
+# deploy.yml still deploys Widgetbook on version tags and on manual runs; this
+# workflow adds the missing "after a PR is merged" case without also starting
+# the Android / iOS / macOS / Web jobs there (they run on every push event).
+#
+# Secrets and the one-time Vercel setup are the same as deploy.yml, see
+# docs/deploy.md ("Widgetbook / Vercel").
+
+name: Widgetbook deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'packages/**'
+      - 'assets/**'
+      - 'web/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/widgetbook-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Only the newest main matters: a newer merge replaces a run still waiting.
+concurrency:
+  group: widgetbook-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_CHANNEL: stable
+  # Keep in sync with deploy.yml and ci.yml.
+  FLUTTER_VERSION: '3.47.0'
+
+jobs:
+  deploy-widgetbook:
+    name: Widgetbook → Vercel
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate code
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      # The catalog needs no Firebase / Supabase secrets. Flutter also copies
+      # web/vercel.json (SPA rewrites) into the output folder.
+      - name: Build Widgetbook web
+        run: flutter build web --release -t lib/widgetbook/main.widgetbook.dart --output build/widgetbook
+
+      - name: Install Vercel CLI
+        run: npm install -g vercel@latest
+
+      - name: Deploy to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_WIDGETBOOK_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          for var in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            if [[ -z "${!var:-}" ]]; then
+              echo "::error::Missing $var secret (VERCEL_PROJECT_ID comes from VERCEL_WIDGETBOOK_PROJECT_ID). See docs/deploy.md"
+              exit 1
+            fi
+          done
+          # Production from main; a manual run of another branch gets a preview URL.
+          if [[ "$GITHUB_REF_NAME" == "main" ]]; then
+            url=$(vercel deploy build/widgetbook --prod --yes --token="$VERCEL_TOKEN")
+          else
+            url=$(vercel deploy build/widgetbook --yes --token="$VERCEL_TOKEN")
+          fi
+          echo "Widgetbook deployed: $url"
+          echo "### Widgetbook ($GITHUB_REF_NAME)" >> "$GITHUB_STEP_SUMMARY"
+          echo "$url" >> "$GITHUB_STEP_SUMMARY"
