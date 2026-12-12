@@ -72,11 +72,13 @@ final class MergeRepository implements IMergeRepository {
       }
 
       Timer? fallback;
+      void onTick(void _) {
+        fallback?.cancel();
+        refresh();
+      }
+
       final subscription = _dataSource.watchPlayerChanges().listen(
-        (_) {
-          fallback?.cancel();
-          refresh();
-        },
+        onTick,
         onError: controller.addError,
       );
       fallback = Timer(joinTimeout, refresh);

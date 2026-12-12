@@ -22,7 +22,9 @@ abstract interface class IRealtimeClient {
   ///
   /// [onSubscribed] runs each time the channel is joined, the first time and
   /// after a reconnect. Changes made before the join are not delivered, so
-  /// callers re-read their data there.
+  /// callers re-read their data there. A failed or timed out join is emitted
+  /// as a stream error; the client retries it and [onSubscribed] runs when the
+  /// retry succeeds.
   Stream<Map<String, dynamic>> watchRowChanges({
     required String table,
     required String filterColumn,
@@ -129,10 +131,19 @@ final class RealtimeClient implements IRealtimeClient {
             filter: filter,
             callback: emit,
           )
-          .subscribe((status, _) {
-            if (status != RealtimeSubscribeStatus.subscribed) return;
+          .subscribe((status, error) {
             if (controller.isClosed) return;
-            onSubscribed?.call();
+            switch (status) {
+              case RealtimeSubscribeStatus.subscribed:
+                onSubscribed?.call();
+              case RealtimeSubscribeStatus.channelError:
+              case RealtimeSubscribeStatus.timedOut:
+                controller.addError(
+                  error ?? StateError('Realtime channel ${status.name}'),
+                );
+              case RealtimeSubscribeStatus.closed:
+                break;
+            }
           });
     };
 
