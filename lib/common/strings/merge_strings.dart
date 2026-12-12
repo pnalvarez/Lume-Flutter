@@ -1,7 +1,6 @@
 // --- Lume Merge -------------------------------------------------------------
 
 const String mergeTitle = 'Lume Merge';
-const String mergeComingSoon = 'Em breve';
 
 const String mergeHudEnergy = 'Energia';
 const String mergeHudCoins = 'Moedas';
@@ -27,3 +26,10 @@ const String mergeHomeCardDescription =
     'Junte peças, atenda pedidos e monte sua coleção.';
 const String mergeHubTileTitle = 'Lume Merge';
 const String mergeHubTileDescription = 'Junte peças e construa seu museu.';
+
+// Board screen.
+const String mergeLoadError = 'Não foi possível abrir o Lume Merge.';
+const String mergeOfflineTitle = 'Sem conexão';
+const String mergeOfflineMessage =
+    'O Lume Merge precisa de internet. Conecte-se e tente de novo.';
+const String mergeRetry = 'Tentar de novo';
