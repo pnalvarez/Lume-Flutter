@@ -142,6 +142,7 @@ void main() {
       // A change that lands while the first read is in flight is not lost.
       dataSource.coins = 5;
       dataSource.changes.add(null);
+      await Future<void>.delayed(Duration.zero);
       dataSource.stateGate!.complete();
       await Future<void>.delayed(Duration.zero);
       await Future<void>.delayed(Duration.zero);
@@ -159,6 +160,8 @@ void main() {
       dataSource.changes.add(null);
       dataSource.changes.add(null);
       dataSource.changes.add(null);
+      // Let the three ticks arrive while the first read is still in flight.
+      await Future<void>.delayed(Duration.zero);
       dataSource.stateGate!.complete();
       await Future<void>.delayed(Duration.zero);
       await Future<void>.delayed(Duration.zero);

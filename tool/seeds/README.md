@@ -42,7 +42,9 @@ Creates the Lume Merge player state and the backend event pipeline (epic #247): 
 
 - **Events:** `merge_dispatch_event` records the event and runs its handler in the same transaction. A repeated idempotency key (client id for app events, `trigger:<source>:<reference>` for triggers) returns the first result and never runs the handler twice. Handlers and the dispatcher are not executable by `anon` or `authenticated`.
 - **RPCs for the app:** `merge_get_state` (creates the player on first use and returns energy recomputed from the server clock), `merge_emit_event` (the only app write; only `board_saved` is allowed for now) and `merge_get_catalog`.
-- **`board_saved`:** stores the snapshot `{"version": 1, "cells": [63 cells]}` (each `null` or `{"chain": text, "level": 1..8}`, checked against `merge_items`) and records the items on the board as discoveries. The other handlers arrive in #267 to #270.
+- **`board_saved`:** stores the snapshot `{"version": 1, "cells": [63 cells]}` (each `null` or `{"chain": text, "level": 1..8}`, version and cells checked against `merge_items`, rebuilt so unknown keys are dropped) and records the items on the board as discoveries. The other handlers arrive in #267 to #270.
+- **Trust:** the board comes from the client, so a modified client can mark any item as discovered. Treat discoveries as album and analytics data, not as a reward gate, until they are derived from server events.
+- **Replays:** reusing an event id returns the first result; reusing it for a different event type is rejected.
 - **Placeholders:** `merge_energy_cap()` (100) and `merge_energy_regen_seconds()` (300) are starting hypotheses, not validated balance; #267 owns tuning them.
 - `merge_players` is added to the `supabase_realtime` publication so the app can watch its own row.
 - Apply only with the owner's go-ahead (it depends on `01_merge_catalog.sql`), then run the `-- Verify` queries at the bottom of the file and the Supabase advisors.

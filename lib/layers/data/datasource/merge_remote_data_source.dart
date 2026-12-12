@@ -23,8 +23,10 @@ abstract interface class IMergeRemoteDataSource {
   Future<MergePlayerStateData> fetchState();
 
   /// Emits one tick for every insert or update of the signed-in user's
-  /// `merge_players` row. Follows sign-in and sign-out.
-  Stream<void> watchPlayerChanges();
+  /// `merge_players` row, and one each time the realtime channel is joined
+  /// (first join, reconnect, account switch), because changes made before the
+  /// join are not delivered. Follows sign-in and sign-out; a token refresh for
+  /// the same user keeps the channel.
 
   /// Calls `merge_emit_event`. Retrying is safe: [eventId] is its idempotency
   /// key, so a replay returns the first result.
@@ -89,17 +91,25 @@ final class MergeRemoteDataSource implements IMergeRemoteDataSource {
     return Stream<void>.multi((controller) {
       StreamSubscription<void>? authSub;
       StreamSubscription<Map<String, dynamic>>? rowSub;
+      String? watchedUserId;
 
       void resubscribe() {
-        rowSub?.cancel();
-        rowSub = null;
         final userId = _session.userId;
+        // Session changes also fire on token refresh; only a different user
+        // needs a different channel.
+        if (userId == watchedUserId) return;
+        watchedUserId = userId;
+
+        final previous = rowSub;
+        rowSub = null;
+        unawaited(previous?.cancel());
         if (userId == null) return;
         rowSub = _realtime
             .watchRowChanges(
               table: _playerTable,
               filterColumn: 'user_id',
               filterValue: userId,
+              onSubscribed: () => controller.add(null),
             )
             .listen((_) => controller.add(null), onError: controller.addError);
       }

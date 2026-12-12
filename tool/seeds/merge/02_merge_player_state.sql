@@ -10,6 +10,12 @@
 --
 -- Energy cap and regeneration below are placeholders (starting hypotheses, not
 -- validated balance). #267 owns tuning them.
+--
+-- Trust: in the MVP the board snapshot comes from the client and
+-- merge_discoveries is derived from it, so a modified client can mark any
+-- catalog item as discovered. Treat discoveries as album and analytics data,
+-- not as a reward or progression gate, until they are derived from merge or
+-- spawn events on the server.
 
 BEGIN;
 
@@ -206,8 +212,9 @@ BEGIN
 END
 $$;
 
--- board_saved: stores the snapshot (trusted in the MVP, shape and catalog
--- checked) and records the items now on the board as discoveries.
+-- board_saved: stores the snapshot (trusted in the MVP; version, shape and
+-- catalog checked) and records the items now on the board as discoveries.
+-- Only {version, cells[{chain, level}]} is stored, never the raw input.
 -- payload: {"board": {"version": 1, "cells": [...63...]}}
 CREATE OR REPLACE FUNCTION public.merge_handle_board_saved(
   p_user_id uuid,
@@ -222,12 +229,17 @@ AS $$
 DECLARE
   v_board jsonb := p_payload -> 'board';
   v_cells jsonb;
+  v_clean_cells jsonb;
+  v_clean_board jsonb;
   v_invalid integer;
   v_new_items uuid[];
 BEGIN
   IF v_board IS NULL OR jsonb_typeof(v_board) <> 'object'
      OR COALESCE(jsonb_typeof(v_board -> 'cells'), '') <> 'array' THEN
     RAISE EXCEPTION 'invalid board snapshot: expected an object with cells' USING ERRCODE = '22023';
+  END IF;
+  IF v_board -> 'version' IS DISTINCT FROM to_jsonb(1) THEN
+    RAISE EXCEPTION 'invalid board snapshot: unsupported version' USING ERRCODE = '22023';
   END IF;
   IF jsonb_array_length(v_board -> 'cells') <> 63 THEN
     RAISE EXCEPTION 'invalid board snapshot: expected 63 cells' USING ERRCODE = '22023';
@@ -254,14 +266,29 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
+  -- Rebuild the snapshot so unknown keys never reach the table.
+  SELECT jsonb_agg(
+           CASE
+             WHEN jsonb_typeof(c.cell) = 'null' THEN 'null'::jsonb
+             ELSE jsonb_build_object(
+               'chain', c.cell ->> 'chain',
+               'level', (c.cell ->> 'level')::numeric::integer
+             )
+           END
+           ORDER BY c.ord
+         )
+  INTO v_clean_cells
+  FROM jsonb_array_elements(v_cells) WITH ORDINALITY AS c(cell, ord);
+  v_clean_board := jsonb_build_object('version', 1, 'cells', v_clean_cells);
+
   UPDATE public.merge_players
-  SET board_snapshot = v_board, updated_at = now()
+  SET board_snapshot = v_clean_board, updated_at = now()
   WHERE user_id = p_user_id
-    AND board_snapshot IS DISTINCT FROM v_board;
+    AND board_snapshot IS DISTINCT FROM v_clean_board;
 
   WITH found AS (
     SELECT DISTINCT i.id
-    FROM jsonb_array_elements(v_cells) AS c(cell)
+    FROM jsonb_array_elements(v_clean_cells) AS c(cell)
     JOIN public.merge_items i
       ON i.chain = c.cell ->> 'chain'
      AND i.level = (c.cell ->> 'level')::numeric
@@ -300,6 +327,7 @@ AS $$
 DECLARE
   v_event_id uuid;
   v_result jsonb;
+  v_type text;
 BEGIN
   INSERT INTO public.merge_events (user_id, type, payload, idempotency_key, origin)
   VALUES (p_user_id, p_type, COALESCE(p_payload, '{}'::jsonb), p_idempotency_key, p_origin)
@@ -307,9 +335,14 @@ BEGIN
   RETURNING id INTO v_event_id;
 
   IF v_event_id IS NULL THEN
-    SELECT e.result INTO v_result
+    SELECT e.type, e.result INTO v_type, v_result
     FROM public.merge_events e
     WHERE e.user_id = p_user_id AND e.idempotency_key = p_idempotency_key;
+    -- A reused key must be the same kind of event, not a client bug.
+    IF v_type IS DISTINCT FROM p_type THEN
+      RAISE EXCEPTION 'idempotency key already used by a % event', v_type
+        USING ERRCODE = '22023';
+    END IF;
     RETURN COALESCE(v_result, '{}'::jsonb);
   END IF;
 

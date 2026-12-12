@@ -14,7 +14,11 @@ import '../../../helpers/fake_auth_service.dart';
 import '../../../helpers/mocks.mocks.dart';
 
 class _WatchCall {
-  _WatchCall({required this.table, required this.filterValue}) {
+  _WatchCall({
+    required this.table,
+    required this.filterValue,
+    required this.onSubscribed,
+  }) {
     controller = StreamController<Map<String, dynamic>>.broadcast(
       onCancel: () {
         cancelled = true;
@@ -24,6 +28,7 @@ class _WatchCall {
 
   final String table;
   final String filterValue;
+  final void Function()? onSubscribed;
   late final StreamController<Map<String, dynamic>> controller;
   var cancelled = false;
 }
@@ -45,9 +50,14 @@ class _FakeRealtime implements IRealtimeClient {
     required String filterColumn,
     required String filterValue,
     String schema = 'public',
+    void Function()? onSubscribed,
   }) {
     expect(filterColumn, 'user_id');
-    final call = _WatchCall(table: table, filterValue: filterValue);
+    final call = _WatchCall(
+      table: table,
+      filterValue: filterValue,
+      onSubscribed: onSubscribed,
+    );
     calls.add(call);
     return call.controller.stream;
   }
@@ -410,6 +420,43 @@ void main() {
       realtime.calls.last.controller.add({'user_id': 'user-2'});
       await Future<void>.delayed(Duration.zero);
       expect(ticks, 1);
+      await sub.cancel();
+    });
+
+    test('a token refresh for the same user keeps the channel', () async {
+      final sub = sut.watchPlayerChanges().listen((_) {});
+      await Future<void>.delayed(Duration.zero);
+
+      const refreshed = AuthSessionSnapshot(
+        accessToken: 'jwt-refreshed',
+        userId: 'user-1',
+        email: 'ada@example.com',
+        isEmailConfirmed: true,
+      );
+      auth.currentSession = refreshed;
+      auth.controller.add(
+        const AuthStateChange(
+          kind: AuthChangeKind.tokenRefreshed,
+          session: refreshed,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(realtime.calls, hasLength(1));
+      expect(realtime.calls.single.cancelled, isFalse);
+      await sub.cancel();
+    });
+
+    test('ticks each time the channel is joined', () async {
+      var ticks = 0;
+      final sub = sut.watchPlayerChanges().listen((_) => ticks++);
+      await Future<void>.delayed(Duration.zero);
+
+      realtime.calls.single.onSubscribed!();
+      realtime.calls.single.onSubscribed!();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(ticks, 2);
       await sub.cancel();
     });
 

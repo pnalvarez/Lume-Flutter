@@ -43,6 +43,7 @@ class _FakeRealtime implements IRealtimeClient {
     required String filterColumn,
     required String filterValue,
     String schema = 'public',
+    void Function()? onSubscribed,
   }) => throw UnimplementedError();
 }
 

@@ -19,11 +19,16 @@ abstract interface class IRealtimeClient {
   /// Emits the new row of each insert or update on [table] where
   /// [filterColumn] equals [filterValue]. Deletes are ignored. Cancelling the
   /// subscription leaves the channel.
+  ///
+  /// [onSubscribed] runs each time the channel is joined, the first time and
+  /// after a reconnect. Changes made before the join are not delivered, so
+  /// callers re-read their data there.
   Stream<Map<String, dynamic>> watchRowChanges({
     required String table,
     required String filterColumn,
     required String filterValue,
     String schema = 'public',
+    void Function()? onSubscribed,
   });
 }
 
@@ -89,6 +94,7 @@ final class RealtimeClient implements IRealtimeClient {
     required String filterColumn,
     required String filterValue,
     String schema = 'public',
+    void Function()? onSubscribed,
   }) {
     final controller = StreamController<Map<String, dynamic>>();
     RealtimeChannel? channel;
@@ -123,7 +129,11 @@ final class RealtimeClient implements IRealtimeClient {
             filter: filter,
             callback: emit,
           )
-          .subscribe();
+          .subscribe((status, _) {
+            if (status != RealtimeSubscribeStatus.subscribed) return;
+            if (controller.isClosed) return;
+            onSubscribed?.call();
+          });
     };
 
     controller.onCancel = () async {

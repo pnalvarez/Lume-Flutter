@@ -24,11 +24,15 @@ final class MergeRepository implements IMergeRepository {
     return MergePlayerStateMapper.toDomain(data);
   }
 
-  /// Subscribes to the player row before the first read, so a change that
-  /// lands during that read is not lost. Each change re-reads the state
-  /// instead of patching it: orders and discoveries live in other tables and
-  /// the energy is recomputed on the server clock. Changes that arrive during
-  /// a read are coalesced into one more read.
+  /// Subscribes to the player row before the first read. The channel needs a
+  /// moment to join, so the data source also ticks once it has joined and that
+  /// tick re-reads: a change made in between is not lost. Each tick re-reads
+  /// the state instead of patching it: orders and discoveries live in other
+  /// tables and the energy is recomputed on the server clock. Ticks that
+  /// arrive during a read are coalesced into one more read.
+  ///
+  /// `merge_get_state` can itself update the row (first use, energy
+  /// regeneration), which costs one extra read.
   @override
   Stream<MergePlayerState> watchState() {
     return Stream<MergePlayerState>.multi((controller) {
