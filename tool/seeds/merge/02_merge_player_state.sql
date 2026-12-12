@@ -1,17 +1,18 @@
 -- #251 Lume Merge: player state, event pipeline and RPCs.
 -- Epic #247. Idempotent. One transaction. Rollback: 02_merge_player_state.rollback.sql.
 -- Depends on 01_merge_catalog.sql (#250). Apply 03_merge_orders.sql (#268) and then
--- 04_merge_museum.sql (#269) and 05_merge_learning_energy.sql (#270) right after it: the
--- dispatcher and merge_get_state call functions defined there.
+-- 04_merge_museum.sql (#269), 05_merge_learning_energy.sql (#270) and
+-- 06_merge_energy.sql (#267) right after it: the dispatcher, the energy helpers
+-- and merge_get_state call functions defined there.
 -- DO NOT apply without owner go-ahead. Dry-run with BEGIN + RAISE EXCEPTION.
 --
 -- All player writes are backend events. The app has SELECT on its own rows and
 -- one write path: merge_emit_event. Handlers are internal functions that the
 -- app cannot call. This ticket ships the dispatcher and the board_saved
--- handler; energy, orders, museum and learning handlers arrive in #267-#270.
+-- handler; the energy, orders, museum and learning handlers arrive in #267-#270.
 --
--- Energy cap and regeneration below are placeholders (starting hypotheses, not
--- validated balance). #267 owns tuning them.
+-- The constants below are placeholders until 06_merge_energy.sql (#267), which
+-- replaces them with values read from one config.
 --
 -- Trust: in the MVP the board snapshot comes from the client and
 -- merge_discoveries is derived from it, so a modified client can mark any
@@ -350,13 +351,15 @@ BEGIN
 
   PERFORM public.merge_ensure_player(p_user_id);
 
-  v_result := CASE p_type
-    WHEN 'board_saved' THEN public.merge_handle_board_saved(p_user_id, v_event_id, p_payload)
-    WHEN 'order_delivered' THEN public.merge_handle_order_delivered(p_user_id, v_event_id, p_payload)
-    WHEN 'card_read', 'submodule_completed', 'minigame_completed',
-         'daily_challenge_completed', 'review_completed'
+  -- A searched CASE: the operand form does not accept a list after WHEN.
+  v_result := CASE
+    WHEN p_type = 'board_saved' THEN public.merge_handle_board_saved(p_user_id, v_event_id, p_payload)
+    WHEN p_type = 'spawn_requested' THEN public.merge_handle_spawn_requested(p_user_id, v_event_id, p_payload)
+    WHEN p_type = 'order_delivered' THEN public.merge_handle_order_delivered(p_user_id, v_event_id, p_payload)
+    WHEN p_type IN ('card_read', 'submodule_completed', 'minigame_completed',
+                    'daily_challenge_completed', 'review_completed')
       THEN public.merge_handle_learning_event(p_user_id, v_event_id, p_type, p_payload)
-    WHEN 'stage_unlock_requested' THEN public.merge_handle_stage_unlock_requested(p_user_id, v_event_id, p_payload)
+    WHEN p_type = 'stage_unlock_requested' THEN public.merge_handle_stage_unlock_requested(p_user_id, v_event_id, p_payload)
     ELSE NULL
   END;
 
@@ -454,7 +457,7 @@ SET search_path = public, pg_temp
 AS $$
 DECLARE
   v_user uuid := auth.uid();
-  v_app_types text[] := ARRAY['board_saved', 'order_delivered', 'stage_unlock_requested'];
+  v_app_types text[] := ARRAY['board_saved', 'spawn_requested', 'order_delivered', 'stage_unlock_requested'];
 BEGIN
   IF v_user IS NULL THEN
     RAISE EXCEPTION 'not authenticated' USING ERRCODE = '42501';
