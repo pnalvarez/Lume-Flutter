@@ -9,7 +9,9 @@ const _item = MergeItem(chainId: 'europe', level: 2);
 
 Widget _host(Widget child) {
   return MaterialApp(
-    home: Scaffold(body: Center(child: SizedBox(width: 350, child: child))),
+    home: Scaffold(
+      body: Center(child: SizedBox(width: 350, child: child)),
+    ),
   );
 }
 
