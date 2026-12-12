@@ -58,3 +58,11 @@ Adds order issuing and the `order_delivered` handler (epic #247). Apply it right
 - **Trust:** the items come from the client and are not checked against the board, so a modified client can deliver any active order. Coins are bounded (each order pays once, 20 orders) but are not proof of play.
 - When the catalog has no eligible order left, the player has fewer than 3.
 
+## `merge/04_merge_museum.sql` (Lume Merge museum evolution, #269)
+
+Adds the `stage_unlock_requested` handler (epic #247). Apply it right after `03_merge_orders.sql`: the dispatcher and `merge_get_state` in 02 call its functions. Pair file: `04_merge_museum.rollback.sql`. Tests: `tests/04_merge_museum_test.sql` (run on a dev or branch database; it rolls back).
+
+- **`stage_unlock_requested`:** payload `{"stage": 2..5}`, allowed from the app. The stage must be the one right after the player's current stage. The handler spends that stage's `coin_cost` from `merge_museum_stages` and moves the player to it. It is rejected when the stage is already unlocked, is not the next one, or the coins are not enough; a replay with the same event id returns the first result and spends nothing.
+- **State:** `merge_get_state` now returns `unlocks`, every unlock key of the stages up to the player's, in stage order (for example `["generator:easel", "generator:globe"]`). The app reads it as `MergePlayerState.unlocks`. Costs and unlock keys come from the catalog, so rebalancing is a catalog update.
+- Coins come from delivered orders (#268), which a client can claim, so a stage is bought only with coins the player holds, but those coins are not proof of play.
+
