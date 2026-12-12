@@ -20,7 +20,7 @@ jobs:
       - name: Show what dart format would change
         run: |
           set -u
-          for b in issue-257 issue-258 issue-259; do
+          for b in issue-260; do
             echo "######## $b"
             git checkout -q -f "origin/$b"
             mapfile -t files < <(
