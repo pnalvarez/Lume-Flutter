@@ -132,7 +132,7 @@ void main() {
     expect(retried, 1);
   });
 
-  testWidgets('offline state explains the connection is needed', tester) async {
+  testWidgets('offline state explains the connection is needed', (tester) async {
     await tester.pumpWidget(
       _host(
         MergeRechargeBody(
