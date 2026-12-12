@@ -75,7 +75,11 @@ class FakeClient:
                 return self.group_post_status, None
             raise t.AscError("group post failed")
         if path == "/builds/b1/betaGroups":
-            return 200, {"data": [{"id": g} for g in self.member_of]}
+            # Apple answers 403 here: only CREATE and DELETE are allowed.
+            raise t.AscError("ASC GET /builds/b1/betaGroups failed (403)")
+        if path.startswith("/betaGroups/") and path.endswith("/builds") and method == "GET":
+            group_id = path.split("/")[2]
+            return 200, {"data": [{"id": "b1"}] if group_id in self.member_of else []}
         if path == "/builds/b1/buildBetaDetail":
             state = self.states.pop(0) if len(self.states) > 1 else self.states[0]
             return 200, {"data": detail(state, self.auto)}

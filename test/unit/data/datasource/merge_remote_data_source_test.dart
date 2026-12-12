@@ -130,6 +130,7 @@ void main() {
     'energy_regen_seconds': 300,
     'coins': 25,
     'museum_stage': 2,
+    'unlocks': ['generator:easel', 'generator:globe'],
     'orders': [
       {
         'order_id': 'order-1',
@@ -248,6 +249,7 @@ void main() {
       expect(data.energyMax, 100);
       expect(data.coins, 25);
       expect(data.museumStage, 2);
+      expect(data.unlocks, ['generator:easel', 'generator:globe']);
       expect(data.boardSnapshot['version'], 1);
       expect(data.orders.single.orderId, 'order-1');
       expect(data.orders.single.deliveredAt, isNull);

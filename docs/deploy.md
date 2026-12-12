@@ -100,7 +100,7 @@ For local release builds, copy `android/key.properties.example` to `android/key.
 |--------|-------------|
 | `FIREBASE_TOKEN` | CI token from `firebase login:ci` |
 
-Enable **App Distribution** in the [Firebase console](https://console.firebase.google.com/project/lume-51a38/appdistribution) and create a tester group named `internal` (or change `FIREBASE_TESTER_GROUPS` in the workflow). The same `FIREBASE_TOKEN` is used for Android and iOS. iOS goes to the `internal` group; Android goes to `internal` and `lume-testers` (`FIREBASE_ANDROID_TESTER_GROUPS`). Firebase takes the group **alias**, so create a group named **Lume Testers** and check that its alias is `lume-testers` (shown in the group's settings), or change the variable.
+Enable **App Distribution** in the [Firebase console](https://console.firebase.google.com/project/lume-51a38/appdistribution) and create a tester group named `internal` (or change `FIREBASE_TESTER_GROUPS` in the workflow). The same `FIREBASE_TOKEN` is used for Android and iOS. iOS goes to the `internal` group; Android goes to `internal` and `lume-users` (`FIREBASE_ANDROID_TESTER_GROUPS`). Firebase takes the group **alias**, so use the group named **Lume Users** and check that its alias is `lume-users` (shown in the group's settings), or change the variable.
 
 CI uploads a release **APK** (not AAB) so Firebase works without linking a Google Play Developer account. Switch to AAB only when you publish on Play Store and link Firebase to Play.
 
@@ -375,6 +375,14 @@ Which branch is deployed:
 - Manual run: pick the branch in the **Run workflow** dropdown and enable **Widgetbook**. `main` deploys to production; any other branch deploys a **preview** whose URL is printed in the job summary.
 
 CI runs `flutter build web --release -t lib/widgetbook/main.widgetbook.dart --output build/widgetbook`, then `vercel deploy build/widgetbook`. No Firebase / Supabase secrets are needed. Set the Vercel project's *Production Branch* to `main`.
+
+### Widgetbook screenshots for a PR
+
+`.github/workflows/widgetbook-screenshots.yml` builds the Widgetbook web app for a pull request and takes a PNG of each Widgetbook use case the PR adds or changes. It is **not a required check and never runs on its own**: start it with Actions > *Widgetbook screenshots* > *Run workflow* (give the PR number; optionally the Widgetbook paths, one per line), or add the `widgetbook-screenshots` label to the PR (remove and add it again to re-run). A push to the PR does not start it.
+
+- By default it captures the use cases of changed files under `lib/widgetbook/use_cases` that have an explicit `path:` (the convention in `.claude/rules/widgetbook-screens.md`). Use cases without `path:` are listed as skipped, because their Widgetbook path is generated.
+- It uploads the PNGs as the artifact `widgetbook-screenshots-pr<N>` (kept 14 days) and posts or updates one PR comment that links to it. GitHub has no API to embed images in a PR, so download the artifact and drag the images into the PR description or a comment. Screenshots are never committed (see `CLAUDE.md`).
+- No secrets are needed. Fork PRs are refused. At most 12 paths per run.
 
 ## Cost notes
 

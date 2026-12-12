@@ -16,6 +16,7 @@ class MergePlayerState {
     required this.orders,
     required this.discoveries,
     required this.serverTime,
+    this.unlocks = const [],
   });
 
   /// Last saved board; empty before the first `board_saved` event.
@@ -32,6 +33,10 @@ class MergePlayerState {
   final int energyRegenSeconds;
   final int coins;
   final int museumStage;
+
+  /// Keys unlocked by the museum stages reached so far, in stage order (for
+  /// example `generator:globe`).
+  final List<String> unlocks;
   final List<MergePlayerOrder> orders;
   final List<MergeDiscovery> discoveries;
 
