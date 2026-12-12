@@ -129,9 +129,7 @@ class MergeOrderCard extends StatelessWidget {
                             order.character,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: typ.labelM.copyWith(
-                              color: scheme.onSurface,
-                            ),
+                            style: typ.labelM.copyWith(color: scheme.onSurface),
                           ),
                         ),
                       ],
