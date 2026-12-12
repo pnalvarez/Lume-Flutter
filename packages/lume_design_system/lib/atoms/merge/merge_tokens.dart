@@ -46,17 +46,6 @@ abstract final class AppMerge {
     return MergeLevelMarker(background: background, foreground: foreground);
   }
 
-  /// Accent of the chain a catalog item belongs to: Art for `renaissance` and
-  /// `impressionism`, Geography for `europe` and `americas`. Null for a chain
-  /// the catalog does not define yet.
-  static MergeChainAccent? accentForChain(String chain) {
-    return switch (chain) {
-      'renaissance' || 'impressionism' => Chain.art,
-      'europe' || 'americas' => Chain.geography,
-      _ => null,
-    };
-  }
-
   /// Fill, border and opacity of a board cell in [state].
   static MergeCellStyle cell(ColorScheme scheme, MergeCellState state) {
     return switch (state) {

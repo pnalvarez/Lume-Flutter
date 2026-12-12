@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lume/layers/presentation/screens/merge/widgets/merge_item_tile.dart';
 import 'package:lume_design_system/atoms/merge/merge_tokens.dart';
 import 'package:lume_design_system/atoms/spacing/spacings.dart';
-import 'package:lume_design_system/molecules/merge/merge_item_tile.dart';
 import 'package:widgetbook_annotation/widgetbook_annotation.dart' as widgetbook;
 
 const _chains = ['renaissance', 'impressionism', 'europe', 'americas'];

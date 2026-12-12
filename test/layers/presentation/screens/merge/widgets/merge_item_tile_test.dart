@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lume/layers/presentation/screens/merge/widgets/merge_item_art.dart';
+import 'package:lume/layers/presentation/screens/merge/widgets/merge_item_tile.dart';
 import 'package:lume_design_system/atoms/merge/merge_tokens.dart';
-import 'package:lume_design_system/molecules/merge/merge_item_art.dart';
-import 'package:lume_design_system/molecules/merge/merge_item_tile.dart';
+import 'package:lume_design_system/molecules/tiles/board_tile.dart';
 
 const _chains = ['renaissance', 'impressionism', 'europe', 'americas'];
 
@@ -97,7 +98,7 @@ void main() {
       expect(await scaleOf(MergeItemTileState.idle), 1);
       expect(
         await scaleOf(MergeItemTileState.dragging),
-        MergeItemTile.draggingScale,
+        BoardTile.draggingScale,
       );
     });
 
@@ -111,7 +112,7 @@ void main() {
       await tester.pumpWidget(
         _host(const MergeItemTile(chain: 'europe', level: 2)),
       );
-      expect(borderOf(tester), AppMerge.borderThin);
+      expect(borderOf(tester), BoardTile.borderThin);
 
       await tester.pumpWidget(
         _host(
@@ -123,7 +124,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(borderOf(tester), AppMerge.borderThick);
+      expect(borderOf(tester), BoardTile.borderThick);
     });
 
     testWidgets('renders a chain the catalog does not know', (tester) async {
@@ -148,18 +149,18 @@ void main() {
     });
   });
 
-  group('AppMerge.accentForChain', () {
+  group('MergeItemTile.accentForChain', () {
     test('maps art and geography chains', () {
       final art = AppMerge.Chain.art.accent;
       final geography = AppMerge.Chain.geography.accent;
-      expect(AppMerge.accentForChain('renaissance')?.accent, art);
-      expect(AppMerge.accentForChain('impressionism')?.accent, art);
-      expect(AppMerge.accentForChain('europe')?.accent, geography);
-      expect(AppMerge.accentForChain('americas')?.accent, geography);
+      expect(MergeItemTile.accentForChain('renaissance')?.accent, art);
+      expect(MergeItemTile.accentForChain('impressionism')?.accent, art);
+      expect(MergeItemTile.accentForChain('europe')?.accent, geography);
+      expect(MergeItemTile.accentForChain('americas')?.accent, geography);
     });
 
     test('returns null for an unknown chain', () {
-      expect(AppMerge.accentForChain('unknown'), isNull);
+      expect(MergeItemTile.accentForChain('unknown'), isNull);
     });
   });
 }
