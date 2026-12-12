@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lume/common/strings/merge_strings.dart';
 import 'package:lume/layers/presentation/screens/merge/widgets/merge_generator_dock.dart';
+import 'package:lume_design_system/atoms/spacing/sizes.dart';
 
 const _unlocked = [
   MergeGeneratorSlot(kind: MergeGeneratorKind.easel, unlocked: true),
@@ -19,6 +20,14 @@ const _globeLocked = [
 
 Widget _host(Widget child) {
   return MaterialApp(home: Scaffold(body: Center(child: child)));
+}
+
+Matcher _enabled(bool value) {
+  return containsSemantics(hasEnabledState: true, isEnabled: value);
+}
+
+SemanticsNode _node(WidgetTester tester, String label) {
+  return tester.getSemantics(find.bySemanticsLabel(label));
 }
 
 void main() {
@@ -99,7 +108,63 @@ void main() {
         _host(const MergeGeneratorDock(slots: _unlocked)),
       );
       final size = tester.getSize(find.byType(InkWell).first);
-      expect(size.height, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(AppSizes.touchComfort));
+    });
+
+    group('semantics', () {
+      testWidgets('unlocked slots are enabled', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(MergeGeneratorDock(slots: _unlocked, onSpawn: (_) {})),
+        );
+        expect(_node(tester, mergeGeneratorEasel), _enabled(true));
+        expect(_node(tester, mergeGeneratorGlobe), _enabled(true));
+        handle.dispose();
+      });
+
+      testWidgets('no energy sets enabled false', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(
+            MergeGeneratorDock(
+              slots: _unlocked,
+              energyEmpty: true,
+              onSpawn: (_) {},
+            ),
+          ),
+        );
+        expect(_node(tester, mergeGeneratorEasel), _enabled(false));
+        expect(_node(tester, mergeGeneratorGlobe), _enabled(false));
+        handle.dispose();
+      });
+
+      testWidgets('a full board sets enabled false', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(
+            MergeGeneratorDock(
+              slots: _unlocked,
+              boardFull: true,
+              onSpawn: (_) {},
+            ),
+          ),
+        );
+        expect(_node(tester, mergeGeneratorEasel), _enabled(false));
+        expect(_node(tester, mergeGeneratorGlobe), _enabled(false));
+        handle.dispose();
+      });
+
+      testWidgets('a locked slot is disabled, an unlocked one is not', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(MergeGeneratorDock(slots: _globeLocked, onSpawn: (_) {})),
+        );
+        expect(_node(tester, mergeGeneratorEasel), _enabled(true));
+        expect(_node(tester, mergeGeneratorGlobe), _enabled(false));
+        handle.dispose();
+      });
     });
   });
 }
