@@ -3,6 +3,10 @@
 const String mergeTitle = 'Lume Merge';
 const String mergeComingSoon = 'Em breve';
 
+const String mergeHudEnergy = 'Energia';
+const String mergeHudCoins = 'Moedas';
+const String mergeHudRecharge = 'Recarregar energia';
+
 const String mergeGeneratorEasel = 'Cavalete';
 const String mergeGeneratorGlobe = 'Globo';
 const String mergeGeneratorNoEnergy = 'Sem energia';
