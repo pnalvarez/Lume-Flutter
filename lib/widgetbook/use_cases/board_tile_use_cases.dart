@@ -6,7 +6,11 @@ import 'package:widgetbook_annotation/widgetbook_annotation.dart' as widgetbook;
 
 const _tileSize = 72.0;
 
-@widgetbook.UseCase(name: 'States', type: BoardTile)
+@widgetbook.UseCase(
+  path: '[Lume]/[Components]/Board tile',
+  name: 'States',
+  type: BoardTile,
+)
 Widget boardTileStates(BuildContext context) {
   final colored = context.knobs.boolean(label: 'Accent', initialValue: true);
   final scheme = Theme.of(context).colorScheme;
