@@ -4,6 +4,9 @@ abstract final class MergeEventTypes {
 
   /// The board snapshot after a move. Payload: `{"board": snapshot}`.
   static const boardSaved = 'board_saved';
+
+  /// Buys a museum stage with coins. Payload: `{"stage": 2..5}`.
+  static const stageUnlockRequested = 'stage_unlock_requested';
 }
 
 /// What the backend handler answered for an emitted event. A repeated event id
