@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:lume/common/strings/games_hub_strings.dart';
 import 'package:lume/layers/presentation/screens/games/games_hub_state.dart';
 import 'package:lume/layers/presentation/screens/games/games_hub_ui.dart';
+import 'package:lume/layers/presentation/screens/merge/widgets/merge_entry_items.dart';
 import 'package:lume_design_system/atoms/spacing/radius.dart';
 import 'package:lume_design_system/atoms/spacing/spacings.dart';
 import 'package:lume_design_system/atoms/typography/typography.dart' as typ;
@@ -16,12 +17,16 @@ class GamesHubBody extends StatelessWidget {
     required this.onRetry,
     required this.onGamePressed,
     required this.onArcadePressed,
+    this.onMergePressed,
   });
 
   final GamesHubState state;
   final VoidCallback onRetry;
   final ValueChanged<String> onGamePressed;
   final VoidCallback onArcadePressed;
+
+  /// Opens Lume Merge. Only used while [GamesHubState.showMerge] is true.
+  final VoidCallback? onMergePressed;
 
   @override
   Widget build(BuildContext context) {
@@ -67,6 +72,10 @@ class GamesHubBody extends StatelessWidget {
 
     return _GamesHubScroll(
       listChildren: [
+        if (state.showMerge) ...[
+          MergeHubTile(onPressed: onMergePressed),
+          const SizedBox(height: AppSpacings.m),
+        ],
         if (state.generalGames.isNotEmpty) ...[
           if (state.showArcade) ...[
             GamesHubArcadeButton(onPressed: onArcadePressed),

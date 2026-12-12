@@ -146,6 +146,7 @@ class _GamesHubViewState extends State<_GamesHubView> {
             onArcadePressed: () {
               context.read<GamesHubBloc>().add(const GamesHubArcadePressed());
             },
+            onMergePressed: () => context.router.push(const MergeRoute()),
           );
         },
       ),

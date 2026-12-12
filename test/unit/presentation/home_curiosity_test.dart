@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lume/common/strings/curiosity_strings.dart';
+import 'package:lume/common/strings/merge_strings.dart';
 import 'package:lume/layers/domain/helpers/trail_progress_calculator.dart';
 import 'package:lume/layers/domain/models/curiosity/curiosity_domain.dart';
 import 'package:lume/layers/domain/models/game/game_trail_domain.dart';
@@ -11,6 +12,7 @@ import 'package:lume/layers/domain/usecases/get_game_trails.dart';
 import 'package:lume/layers/domain/usecases/get_profile.dart';
 import 'package:lume/layers/domain/usecases/mark_curiosity_seen.dart';
 import 'package:lume/layers/domain/usecases/get_trail_progress.dart';
+import 'package:lume/layers/presentation/screens/merge/widgets/merge_entry_items.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_bloc.dart';
 import '../../helpers/fake_remote_config.dart';
 import '../../helpers/fake_curiosity_analytics.dart';
@@ -58,7 +60,10 @@ class _Mark implements IMarkCuriositySeen {
   Future<void> call(String curiosityId) async {}
 }
 
-HomeBloc _bloc(Future<CuriosityDomain?> Function() curiosity) {
+HomeBloc _bloc(
+  Future<CuriosityDomain?> Function() curiosity, {
+  FakeRemoteConfig? remoteConfig,
+}) {
   final prompt = FakePushPrompt(seen: true);
   return HomeBloc(
     _Trails(),
@@ -73,7 +78,7 @@ HomeBloc _bloc(Future<CuriosityDomain?> Function() curiosity) {
     prompt.request,
     prompt.register,
     FakeCuriosityAnalytics(),
-    FakeRemoteConfig(),
+    remoteConfig ?? FakeRemoteConfig(),
   );
 }
 
@@ -119,6 +124,87 @@ void main() {
       expect(done.status, HomeStatus.ready);
       expect(done.curiosity, isNull);
       await bloc.close();
+    });
+  });
+
+  group('HomeBloc Lume Merge', () {
+    test('shows the Merge card when lume_merge_enabled is on', () async {
+      final bloc = _bloc(
+        () async => null,
+        remoteConfig: FakeRemoteConfig(lumeMerge: true),
+      );
+      bloc.add(const HomeStarted());
+      await bloc.stream.firstWhere((s) => s.status == HomeStatus.ready);
+      expect(bloc.state.showMerge, isTrue);
+      expect(bloc.state.showMergeCard, isTrue);
+      await bloc.close();
+    });
+
+    test('hides the Merge card when lume_merge_enabled is off', () async {
+      final bloc = _bloc(() async => null);
+      bloc.add(const HomeStarted());
+      await bloc.stream.firstWhere((s) => s.status == HomeStatus.ready);
+      expect(bloc.state.showMerge, isFalse);
+      expect(bloc.state.showMergeCard, isFalse);
+      await bloc.close();
+    });
+
+    test('the card needs Home to be ready', () {
+      expect(const HomeState(showMerge: true).showMergeCard, isFalse);
+      expect(
+        const HomeState(
+          status: HomeStatus.ready,
+          showMerge: true,
+        ).showMergeCard,
+        isTrue,
+      );
+    });
+  });
+
+  group('HomeBody Lume Merge', () {
+    Future<void> pump(
+      WidgetTester tester,
+      HomeState state, {
+      VoidCallback? onMerge,
+    }) {
+      return tester.pumpWidget(
+        MaterialApp(
+          home: HomeBody(
+            state: state,
+            onRetry: () {},
+            onTrailPressed: (_) {},
+            onCuriosityPressed: () {},
+            onMergePressed: onMerge,
+          ),
+        ),
+      );
+    }
+
+    testWidgets('shows the card and opens Merge when the flag is on', (
+      tester,
+    ) async {
+      var taps = 0;
+      await pump(
+        tester,
+        const HomeState(status: HomeStatus.ready, showMerge: true),
+        onMerge: () => taps++,
+      );
+      expect(find.byType(MergeHomeCard), findsOneWidget);
+      expect(find.text(mergeHomeCardTitle), findsOneWidget);
+      await tester.tap(find.text(mergeHomeCardTitle));
+      expect(taps, 1);
+    });
+
+    testWidgets('shows nothing when the flag is off', (tester) async {
+      await pump(tester, const HomeState(status: HomeStatus.ready));
+      expect(find.byType(MergeHomeCard), findsNothing);
+      expect(find.text(mergeHomeCardTitle), findsNothing);
+    });
+
+    testWidgets('does not show over the loading state', (tester) async {
+      await pump(tester, const HomeState(showMerge: true));
+      expect(find.byType(MergeHomeCard), findsNothing);
+      await tester.pump(const Duration(milliseconds: 100));
     });
   });
 

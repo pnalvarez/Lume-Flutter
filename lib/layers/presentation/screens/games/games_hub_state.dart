@@ -21,6 +21,7 @@ final class GamesHubState {
     this.openArcadeRounds,
     this.arcadeRecord = 0,
     this.showArcade = false,
+    this.showMerge = false,
   });
 
   /// Catalog skeleton while hub games load.
@@ -57,6 +58,10 @@ final class GamesHubState {
   /// Whether the Arcade CTA is shown (Remote Config `arcade_enabled`).
   final bool showArcade;
 
+  /// Whether the Lume Merge tile is shown (Remote Config
+  /// `lume_merge_enabled`).
+  final bool showMerge;
+
   List<GamesHubCardUi> get generalGames => [
     for (final game in games)
       if (game.hubSection == HubSection.general) game,
@@ -81,6 +86,7 @@ final class GamesHubState {
     List<GameRound>? openArcadeRounds,
     int? arcadeRecord,
     bool? showArcade,
+    bool? showMerge,
     bool clearInitialError = false,
     bool clearGameRoundError = false,
     bool clearOpenPlayRounds = false,
@@ -117,6 +123,7 @@ final class GamesHubState {
           : openArcadeRounds ?? this.openArcadeRounds,
       arcadeRecord: arcadeRecord ?? this.arcadeRecord,
       showArcade: showArcade ?? this.showArcade,
+      showMerge: showMerge ?? this.showMerge,
     );
   }
 
@@ -135,7 +142,8 @@ final class GamesHubState {
       other.openVisualConfig == openVisualConfig &&
       listEquals(other.openArcadeRounds, openArcadeRounds) &&
       other.arcadeRecord == arcadeRecord &&
-      other.showArcade == showArcade;
+      other.showArcade == showArcade &&
+      other.showMerge == showMerge;
 
   @override
   int get hashCode => Object.hash(
@@ -152,5 +160,6 @@ final class GamesHubState {
     openArcadeRounds == null ? null : Object.hashAll(openArcadeRounds!),
     arcadeRecord,
     showArcade,
+    showMerge,
   );
 }
