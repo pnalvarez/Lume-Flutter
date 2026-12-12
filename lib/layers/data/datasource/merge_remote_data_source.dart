@@ -28,6 +28,7 @@ abstract interface class IMergeRemoteDataSource {
   /// delivered. Follows sign-in and sign-out; a token refresh for the same user
   /// keeps the channel. Switching to another user also ticks, so the state of
   /// the previous user is replaced right away.
+  Stream<void> watchPlayerChanges();
 
   /// Calls `merge_emit_event`. Retrying is safe: [eventId] is its idempotency
   /// key, so a replay returns the first result.
