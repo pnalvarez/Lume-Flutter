@@ -30,6 +30,10 @@ abstract final class AppColors {
   /// Extra brand / accent tones (visual names only — no domain semantics).
   static const Extra = _ExtraPalette();
 
+  /// Lume Merge: chain accents and item level markers. Board cell states are
+  /// read from the [ColorScheme] (see `AppMerge.cell`).
+  static const Merge = _MergePalette();
+
   /// Full Material 3 [ColorScheme] for light [ThemeData], mapped from DS tokens.
   static ColorScheme get lightColorScheme => ColorScheme(
     brightness: Brightness.light,
@@ -281,4 +285,38 @@ class _ExtraPalette {
   final Color violet = const Color(0xFFA78BFA);
   final Color amber = const Color(0xFFF5A623);
   final Color rose = const Color(0xFFE94560);
+}
+
+// --- Lume Merge -----------------------------------------------------------
+// Values repeat existing Extra / Text tones: palette fields are not const, so
+// they cannot be referenced here. merge_tokens_test.dart checks they match.
+
+@immutable
+class _MergePalette {
+  const _MergePalette();
+
+  /// Art chain accent (violet) and its light background.
+  final Color artAccent = const Color(0xFFA78BFA);
+  final Color artContainer = const Color(0xFFEDEAF8);
+
+  /// Geography chain accent (mint) and its light background.
+  final Color geographyAccent = const Color(0xFF6EE7B7);
+  final Color geographyContainer = const Color(0xFFE0F5F5);
+
+  // --- Item level markers 1 to 8 (background of the marker) --------------
+
+  final Color level1 = const Color(0xFF94A3B8);
+  final Color level2 = const Color(0xFF60A5FA);
+  final Color level3 = const Color(0xFFA8D4D4);
+  final Color level4 = const Color(0xFF6EE7B7);
+  final Color level5 = const Color(0xFFF5A623);
+  final Color level6 = const Color(0xFFE85C7A);
+  final Color level7 = const Color(0xFFA78BFA);
+  final Color level8 = const Color(0xFFE94560);
+
+  /// Text on a light level marker (same as `Surface.onSurface`).
+  final Color onLevelLight = const Color(0xFF2A3A4E);
+
+  /// Text on a deep level marker (same as `Primary.onPrimary`).
+  final Color onLevelDeep = const Color(0xFFFFFFFF);
 }
