@@ -9,3 +9,6 @@ const String mergeGeneratorNoEnergy = 'Sem energia';
 const String mergeGeneratorBoardFull = 'Tabuleiro cheio';
 const String mergeGeneratorEaselLockedHint = 'Estágio 1 do museu';
 const String mergeGeneratorGlobeLockedHint = 'Estágio 2 do museu';
+
+// Board.
+const String mergeBoardFull = 'Tabuleiro cheio';
