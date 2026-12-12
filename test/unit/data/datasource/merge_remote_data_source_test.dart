@@ -416,10 +416,47 @@ void main() {
       expect(realtime.calls, hasLength(2));
       expect(realtime.calls.first.cancelled, isTrue);
       expect(realtime.calls.last.filterValue, 'user-2');
+      // The switch itself ticks, so the previous user's state is replaced.
+      expect(ticks, 1);
 
       realtime.calls.last.controller.add({'user_id': 'user-2'});
       await Future<void>.delayed(Duration.zero);
-      expect(ticks, 1);
+      expect(ticks, 2);
+      await sub.cancel();
+    });
+
+    test('two quick user switches end on the last user', () async {
+      final sub = sut.watchPlayerChanges().listen((_) {});
+      await Future<void>.delayed(Duration.zero);
+
+      auth.currentSession = user2;
+      auth.controller.add(
+        const AuthStateChange(kind: AuthChangeKind.signedIn, session: user2),
+      );
+      auth.currentSession = user1;
+      auth.controller.add(
+        const AuthStateChange(kind: AuthChangeKind.signedIn, session: user1),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(realtime.calls.last.filterValue, 'user-1');
+      expect(realtime.calls.where((c) => !c.cancelled), hasLength(1));
+      await sub.cancel();
+    });
+
+    test('a sign-out does not tick', () async {
+      var ticks = 0;
+      final sub = sut.watchPlayerChanges().listen((_) => ticks++);
+      await Future<void>.delayed(Duration.zero);
+
+      auth.currentSession = null;
+      auth.controller.add(
+        const AuthStateChange(kind: AuthChangeKind.signedOut),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(ticks, 0);
       await sub.cancel();
     });
 

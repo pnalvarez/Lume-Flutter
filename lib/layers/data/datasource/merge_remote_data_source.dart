@@ -24,9 +24,10 @@ abstract interface class IMergeRemoteDataSource {
 
   /// Emits one tick for every insert or update of the signed-in user's
   /// `merge_players` row, and one each time the realtime channel is joined
-  /// (first join, reconnect, account switch), because changes made before the
-  /// join are not delivered. Follows sign-in and sign-out; a token refresh for
-  /// the same user keeps the channel.
+  /// (first join, reconnect), because changes made before the join are not
+  /// delivered. Follows sign-in and sign-out; a token refresh for the same user
+  /// keeps the channel. Switching to another user also ticks, so the state of
+  /// the previous user is replaced right away.
 
   /// Calls `merge_emit_event`. Retrying is safe: [eventId] is its idempotency
   /// key, so a replay returns the first result.
@@ -92,8 +93,12 @@ final class MergeRemoteDataSource implements IMergeRemoteDataSource {
       StreamSubscription<void>? authSub;
       StreamSubscription<Map<String, dynamic>>? rowSub;
       String? watchedUserId;
+      var cancelled = false;
+      // Session changes are handled one at a time, so a slow cancel of the old
+      // channel never overlaps the subscription of the next one.
+      var queue = Future<void>.value();
 
-      void resubscribe() {
+      Future<void> resubscribe({bool tick = true}) async {
         final userId = _session.userId;
         // Session changes also fire on token refresh; only a different user
         // needs a different channel.
@@ -102,8 +107,9 @@ final class MergeRemoteDataSource implements IMergeRemoteDataSource {
 
         final previous = rowSub;
         rowSub = null;
-        unawaited(previous?.cancel());
-        if (userId == null) return;
+        if (previous != null) await previous.cancel();
+        if (cancelled || userId == null) return;
+
         rowSub = _realtime
             .watchRowChanges(
               table: _playerTable,
@@ -112,12 +118,23 @@ final class MergeRemoteDataSource implements IMergeRemoteDataSource {
               onSubscribed: () => controller.add(null),
             )
             .listen((_) => controller.add(null), onError: controller.addError);
+        // The first subscription is read by the caller anyway; after a
+        // switch, or a sign-in later on, the state is stale or missing.
+        if (tick) controller.add(null);
       }
 
-      resubscribe();
-      authSub = _session.changes.listen((_) => resubscribe());
+      // Runs synchronously up to the first await, so the first subscription
+      // is made before this returns.
+      queue = resubscribe(tick: false);
+      authSub = _session.changes.listen((_) {
+        queue = queue
+            .then((_) => resubscribe())
+            .catchError(controller.addError);
+      });
       controller.onCancel = () async {
+        cancelled = true;
         await authSub?.cancel();
+        await queue;
         await rowSub?.cancel();
       };
     });
