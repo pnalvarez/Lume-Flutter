@@ -6,7 +6,11 @@ import 'package:lume_design_system/molecules/buttons/lume_icon_button.dart';
 
 Widget _host(Widget child, {double width = 360}) {
   return MaterialApp(
-    home: Scaffold(body: Center(child: SizedBox(width: width, child: child))),
+    home: Scaffold(
+      body: Center(
+        child: SizedBox(width: width, child: child),
+      ),
+    ),
   );
 }
 
