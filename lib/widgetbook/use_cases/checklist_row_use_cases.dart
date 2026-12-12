@@ -5,7 +5,11 @@ import 'package:lume_design_system/molecules/tiles/checklist_row.dart';
 import 'package:widgetbook/widgetbook.dart';
 import 'package:widgetbook_annotation/widgetbook_annotation.dart' as widgetbook;
 
-@widgetbook.UseCase(name: 'States', type: ChecklistRow)
+@widgetbook.UseCase(
+  path: '[Lume]/[Components]/Checklist row',
+  name: 'States',
+  type: ChecklistRow,
+)
 Widget checklistRowStates(BuildContext context) {
   final title = context.knobs.string(label: 'Title', initialValue: 'Task');
 

@@ -35,7 +35,11 @@ Widget statChipShowcase(BuildContext context) {
   );
 }
 
-@widgetbook.UseCase(name: 'With cap', type: StatChip)
+@widgetbook.UseCase(
+  path: '[Lume]/[Components]/Stat chip',
+  name: 'With cap',
+  type: StatChip,
+)
 Widget statChipWithCap(BuildContext context) {
   final value = context.knobs.string(label: 'Value', initialValue: '7');
   final cap = context.knobs.string(label: 'Cap', initialValue: '10');
