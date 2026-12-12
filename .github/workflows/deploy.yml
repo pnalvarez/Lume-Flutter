@@ -76,7 +76,7 @@ env:
   FIREBASE_IOS_APP_ID: 1:145151164143:ios:879a519584454d1eca251a
   FIREBASE_TESTER_GROUPS: internal
   # Android also goes to the Lume Testers group (alias, not display name).
-  FIREBASE_ANDROID_TESTER_GROUPS: internal,lume-testers
+  FIREBASE_ANDROID_TESTER_GROUPS: internal,lume-users
   # External TestFlight group(s), comma-separated. Override with the repository
   # variable TESTFLIGHT_EXTERNAL_GROUPS (Settings → Secrets and variables → Actions).
   TESTFLIGHT_EXTERNAL_GROUPS: ${{ vars.TESTFLIGHT_EXTERNAL_GROUPS || 'External' }}

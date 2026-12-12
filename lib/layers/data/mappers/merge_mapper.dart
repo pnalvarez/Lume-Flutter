@@ -69,6 +69,7 @@ abstract final class MergePlayerStateMapper {
       energyRegenSeconds: data.energyRegenSeconds,
       coins: data.coins,
       museumStage: data.museumStage,
+      unlocks: List.unmodifiable(data.unlocks),
       orders: [
         for (final order in data.orders)
           MergePlayerOrder(

@@ -1,0 +1,186 @@
+# Screenshots of the Widgetbook use cases a pull request adds or changes.
+#
+# Never required and never automatic. It runs only when you ask:
+#   - Actions > "Widgetbook screenshots" > Run workflow, with the PR number, or
+#   - add the `widgetbook-screenshots` label to the PR (remove and add it again
+#     to re-run).
+# A push to the PR does not start it.
+#
+# The PNGs are uploaded as a build artifact and a PR comment links to the run.
+# They are never committed (see CLAUDE.md, "PR evidence images"); download the
+# artifact and drag the images into the PR description or a comment.
+
+name: Widgetbook screenshots
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request number
+        required: true
+        type: string
+      paths:
+        description: >-
+          Widgetbook paths to capture, one per line, for example
+          [Lume]/[Merge]/Tokens/Cell states. Empty: the use cases with a
+          `path:` that the PR adds or changes.
+        required: false
+        type: string
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+# Concurrency is decided before the job's `if`, so a label that is not ours
+# (for example `bug`) must not share the group with a real capture and cancel
+# it: those runs get their own group and finish at once, skipped.
+concurrency:
+  group: >-
+    widgetbook-screenshots-${{ inputs.pr_number || github.event.pull_request.number }}-${{
+    (github.event_name == 'workflow_dispatch' || github.event.label.name == 'widgetbook-screenshots')
+    && 'capture' || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  PR_NUMBER: ${{ inputs.pr_number || github.event.pull_request.number }}
+
+jobs:
+  screenshots:
+    name: Widgetbook screenshots
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.label.name == 'widgetbook-screenshots'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Find the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pr=$(gh api "repos/${{ github.repository }}/pulls/${PR_NUMBER}")
+          if [[ "$(jq -r .head.repo.full_name <<<"$pr")" != "${{ github.repository }}" ]]; then
+            echo "::error::PR #${PR_NUMBER} comes from a fork; not building it."
+            exit 1
+          fi
+          echo "sha=$(jq -r .head.sha <<<"$pr")" >> "$GITHUB_OUTPUT"
+          echo "base=$(jq -r .base.ref <<<"$pr")" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.pr.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Choose the paths to capture
+        env:
+          EXPLICIT_PATHS: ${{ inputs.paths }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --prune origin "${{ steps.pr.outputs.base }}"
+          python3 tool/ci/widgetbook_screenshots.py paths \
+            --base "origin/${{ steps.pr.outputs.base }}" \
+            --explicit "${EXPLICIT_PATHS:-}" \
+            --out widgetbook-paths.json
+          cat widgetbook-paths.json
+
+      - name: Check there is something to capture
+        id: plan
+        run: |
+          count=$(jq '.paths | length' widgetbook-paths.json)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Flutter
+        if: steps.plan.outputs.count != '0'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        if: steps.plan.outputs.count != '0'
+        run: flutter pub get
+
+      - name: Generate code
+        if: steps.plan.outputs.count != '0'
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Build Widgetbook web
+        if: steps.plan.outputs.count != '0'
+        run: flutter build web --release -t lib/widgetbook/main.widgetbook.dart --output build/widgetbook
+
+      - name: Install the browser
+        if: steps.plan.outputs.count != '0'
+        run: |
+          pip install playwright==1.49.1
+          python3 -m playwright install --with-deps chromium
+
+      - name: Take the screenshots
+        if: steps.plan.outputs.count != '0'
+        run: python3 tool/ci/widgetbook_screenshots.py shoot
+
+      - name: Upload the screenshots
+        if: steps.plan.outputs.count != '0'
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: widgetbook-screenshots-pr${{ env.PR_NUMBER }}
+          path: widgetbook-shots/*.png
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Comment on the pull request
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+          JOB_STATUS: ${{ job.status }}
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          set -euo pipefail
+          {
+            echo "<!-- widgetbook-screenshots -->"
+            echo "### Widgetbook screenshots for \`${SHA:0:7}\`"
+            echo
+            if [[ ! -f widgetbook-paths.json ]]; then
+              echo "The run failed before choosing the paths: [run]($RUN_URL)."
+            elif [[ "$(jq '.paths | length' widgetbook-paths.json)" == "0" ]]; then
+              echo "No use case to capture: this PR changes no Widgetbook use case with an explicit \`path:\`. Run the workflow again with the \`paths\` input to pick some."
+            elif [[ "$JOB_STATUS" == "success" ]]; then
+              echo "Captured:"
+              jq -r '.paths[] | "- `\(.)`"' widgetbook-paths.json
+              echo
+              echo "[Download the PNGs]($ARTIFACT_URL) (kept 14 days) and drag them into the PR description or a comment. They are not committed."
+            else
+              echo "The run did not finish: [run]($RUN_URL)."
+            fi
+            if [[ -f widgetbook-paths.json ]]; then
+              if [[ "$(jq '.failed // [] | length' widgetbook-paths.json)" != "0" ]]; then
+                echo
+                echo "Could not capture:"
+                jq -r '.failed[] | "- `\(.)`"' widgetbook-paths.json
+              fi
+              if [[ "$(jq '.skipped | length' widgetbook-paths.json)" != "0" ]]; then
+                echo
+                echo "Skipped (no explicit \`path:\`, so the Widgetbook path is generated):"
+                jq -r '.skipped[] | "- \(.)"' widgetbook-paths.json
+              fi
+              if [[ "$(jq '.over_limit | length' widgetbook-paths.json)" != "0" ]]; then
+                echo
+                echo "Over the limit of 12 (not captured):"
+                jq -r '.over_limit[] | "- `\(.)`"' widgetbook-paths.json
+              fi
+            fi
+          } > comment.md
+          existing=$(gh api "repos/${{ github.repository }}/issues/${PR_NUMBER}/comments?per_page=100" \
+            --jq '[.[] | select(.body | startswith("<!-- widgetbook-screenshots -->"))] | last | .id // empty')
+          if [[ -n "$existing" ]]; then
+            gh api -X PATCH "repos/${{ github.repository }}/issues/comments/${existing}" -F body=@comment.md >/dev/null
+          else
+            gh api -X POST "repos/${{ github.repository }}/issues/${PR_NUMBER}/comments" -F body=@comment.md >/dev/null
+          fi
