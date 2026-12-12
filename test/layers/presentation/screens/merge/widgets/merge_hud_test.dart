@@ -6,11 +6,7 @@ import 'package:lume_design_system/molecules/buttons/lume_icon_button.dart';
 
 Widget _host(Widget child, {double width = 360}) {
   return MaterialApp(
-    home: Scaffold(
-      body: Center(
-        child: SizedBox(width: width, child: child),
-      ),
-    ),
+    home: Scaffold(body: Center(child: SizedBox(width: width, child: child))),
   );
 }
 
@@ -85,10 +81,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(_host(const MergeHud(energy: 64, coins: 0)));
-      expect(
-        _rechargeButton(tester).variant,
-        LumeIconButtonVariant.outline,
-      );
+      expect(_rechargeButton(tester).variant, LumeIconButtonVariant.outline);
       expect(_rechargeButton(tester).tooltip, mergeHudRecharge);
     });
 
