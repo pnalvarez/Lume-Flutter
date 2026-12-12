@@ -13,10 +13,16 @@ import 'package:flutter/material.dart';
 ///   value: '1 200',
 /// )
 /// ```
+///
+/// With [cap] the chip reads `value / cap`, for a counter that has a maximum
+/// (for example energy).
 class StatChip extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
+
+  /// Optional maximum shown after the value.
+  final String? cap;
 
   /// Override the icon color; defaults to [ColorScheme.primary].
   final Color? iconColor;
@@ -26,6 +32,7 @@ class StatChip extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
+    this.cap,
     this.iconColor,
   });
 
@@ -49,6 +56,13 @@ class StatChip extends StatelessWidget {
           Text(label, style: typ.tagS.copyWith(color: cs.onSurfaceVariant)),
           const SizedBox(width: 6),
           Text(value, style: typ.tagS.copyWith(color: cs.onSurface)),
+          if (cap != null) ...[
+            const SizedBox(width: 2),
+            Text(
+              '/ $cap',
+              style: typ.tagS.copyWith(color: cs.onSurfaceVariant),
+            ),
+          ],
         ],
       ),
     );
