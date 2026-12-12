@@ -75,6 +75,8 @@ env:
   FIREBASE_ANDROID_APP_ID: 1:145151164143:android:2d2d7ec6d6ad0e73ca251a
   FIREBASE_IOS_APP_ID: 1:145151164143:ios:879a519584454d1eca251a
   FIREBASE_TESTER_GROUPS: internal
+  # Android also goes to the Lume Testers group (alias, not display name).
+  FIREBASE_ANDROID_TESTER_GROUPS: internal,lume-testers
   # External TestFlight group(s), comma-separated. Override with the repository
   # variable TESTFLIGHT_EXTERNAL_GROUPS (Settings → Secrets and variables → Actions).
   TESTFLIGHT_EXTERNAL_GROUPS: ${{ vars.TESTFLIGHT_EXTERNAL_GROUPS || 'External' }}
@@ -151,7 +153,7 @@ jobs:
           RELEASE_NOTES="Tag ${GITHUB_REF_NAME} (${GITHUB_SHA:0:7})"
           firebase appdistribution:distribute build/app/outputs/flutter-apk/app-release.apk \
             --app "$FIREBASE_ANDROID_APP_ID" \
-            --groups "$FIREBASE_TESTER_GROUPS" \
+            --groups "$FIREBASE_ANDROID_TESTER_GROUPS" \
             --release-notes "$RELEASE_NOTES" \
             --token "$FIREBASE_TOKEN"
 

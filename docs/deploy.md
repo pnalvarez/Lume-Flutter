@@ -94,7 +94,7 @@ For local release builds, copy `android/key.properties.example` to `android/key.
 |--------|-------------|
 | `FIREBASE_TOKEN` | CI token from `firebase login:ci` |
 
-Enable **App Distribution** in the [Firebase console](https://console.firebase.google.com/project/lume-51a38/appdistribution) and create a tester group named `internal` (or change `FIREBASE_TESTER_GROUPS` in the workflow). The same `FIREBASE_TOKEN` and `internal` group are used for Android and iOS.
+Enable **App Distribution** in the [Firebase console](https://console.firebase.google.com/project/lume-51a38/appdistribution) and create a tester group named `internal` (or change `FIREBASE_TESTER_GROUPS` in the workflow). The same `FIREBASE_TOKEN` is used for Android and iOS. iOS goes to the `internal` group; Android goes to `internal` and `lume-testers` (`FIREBASE_ANDROID_TESTER_GROUPS`). Firebase takes the group **alias**, so create a group named **Lume Testers** and check that its alias is `lume-testers` (shown in the group's settings), or change the variable.
 
 CI uploads a release **APK** (not AAB) so Firebase works without linking a Google Play Developer account. Switch to AAB only when you publish on Play Store and link Firebase to Play.
 
