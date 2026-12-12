@@ -1,6 +1,7 @@
 -- #251 Lume Merge: player state, event pipeline and RPCs.
 -- Epic #247. Idempotent. One transaction. Rollback: 02_merge_player_state.rollback.sql.
--- Depends on 01_merge_catalog.sql (#250).
+-- Depends on 01_merge_catalog.sql (#250). Apply 03_merge_orders.sql (#268) right
+-- after it: the dispatcher and merge_get_state call functions defined there.
 -- DO NOT apply without owner go-ahead. Dry-run with BEGIN + RAISE EXCEPTION.
 --
 -- All player writes are backend events. The app has SELECT on its own rows and
@@ -350,6 +351,7 @@ BEGIN
 
   v_result := CASE p_type
     WHEN 'board_saved' THEN public.merge_handle_board_saved(p_user_id, v_event_id, p_payload)
+    WHEN 'order_delivered' THEN public.merge_handle_order_delivered(p_user_id, v_event_id, p_payload)
     ELSE NULL
   END;
 
@@ -388,6 +390,9 @@ BEGIN
   PERFORM public.merge_ensure_player(v_user);
 
   SELECT * INTO v_player FROM public.merge_players WHERE user_id = v_user FOR UPDATE;
+
+  -- Top up the active orders (03_merge_orders.sql); a no-op when already full.
+  PERFORM public.merge_issue_orders(v_user);
 
   SELECT r.energy, r.energy_updated_at INTO v_energy, v_energy_at
   FROM public.merge_recompute_energy(v_player.energy, v_player.energy_updated_at, v_now) r;
@@ -443,7 +448,7 @@ SET search_path = public, pg_temp
 AS $$
 DECLARE
   v_user uuid := auth.uid();
-  v_app_types text[] := ARRAY['board_saved'];
+  v_app_types text[] := ARRAY['board_saved', 'order_delivered'];
 BEGIN
   IF v_user IS NULL THEN
     RAISE EXCEPTION 'not authenticated' USING ERRCODE = '42501';
