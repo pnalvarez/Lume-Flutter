@@ -65,6 +65,8 @@ class MergePage extends StatelessWidget {
             : SubmoduleSessionRoute(trailId: trailId, submoduleId: submoduleId),
       );
     }
-    bloc.add(const MergeDiscoveryDismissed());
+    // The page may have been popped while the dialog or pushed route was
+    // open; the queue dies with the bloc, so skipping is safe.
+    if (!bloc.isClosed) bloc.add(const MergeDiscoveryDismissed());
   }
 }
