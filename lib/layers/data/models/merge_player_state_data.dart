@@ -15,6 +15,7 @@ class MergePlayerStateData {
     this.coins = 0,
     this.museumStage = 1,
     this.unlocks = const [],
+    this.energyGrantedToday = const [],
     this.orders = const [],
     this.discoveries = const [],
   });
@@ -39,6 +40,11 @@ class MergePlayerStateData {
   /// example `generator:globe`).
   @JsonKey(defaultValue: <String>[])
   final List<String> unlocks;
+
+  /// Ledger reasons of today's energy grants (for example
+  /// `learning:card_read`).
+  @JsonKey(defaultValue: <String>[])
+  final List<String> energyGrantedToday;
 
   @JsonKey(defaultValue: <MergePlayerOrderData>[])
   final List<MergePlayerOrderData> orders;

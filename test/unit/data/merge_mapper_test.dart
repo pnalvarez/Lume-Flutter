@@ -105,6 +105,7 @@ void main() {
         'coins': 40,
         'museum_stage': 3,
         'unlocks': ['generator:easel', 'generator:globe', 'wing:painting'],
+        'energy_granted_today': ['learning:card_read'],
         'orders': [
           {
             'order_id': 'order-1',
@@ -129,6 +130,7 @@ void main() {
       expect(state.energyUpdatedAt, DateTime.utc(2026, 12, 12, 9));
       expect(state.energyRegenSeconds, 300);
       expect(state.coins, 40);
+      expect(state.energyGrantedToday, ['learning:card_read']);
       expect(state.museumStage, 3);
       expect(state.unlocks, [
         'generator:easel',
