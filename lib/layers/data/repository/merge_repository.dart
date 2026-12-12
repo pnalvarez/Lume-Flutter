@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:injectable/injectable.dart';
 import 'package:lume/layers/data/datasource/merge_remote_data_source.dart';
 import 'package:lume/layers/data/mappers/merge_mapper.dart';
@@ -9,6 +11,11 @@ import 'package:lume/layers/domain/repository/merge_repository.dart';
 @LazySingleton(as: IMergeRepository)
 final class MergeRepository implements IMergeRepository {
   MergeRepository(this._dataSource);
+
+  /// How long [watchState] waits for the realtime channel to join before it
+  /// reads anyway (offline, signed out, or a slow join). Not final only so
+  /// tests can shorten it.
+  static Duration joinTimeout = const Duration(seconds: 5);
 
   final IMergeRemoteDataSource _dataSource;
 
@@ -24,15 +31,19 @@ final class MergeRepository implements IMergeRepository {
     return MergePlayerStateMapper.toDomain(data);
   }
 
-  /// Subscribes to the player row before the first read. The channel needs a
-  /// moment to join, so the data source also ticks once it has joined and that
-  /// tick re-reads: a change made in between is not lost. Each tick re-reads
-  /// the state instead of patching it: orders and discoveries live in other
-  /// tables and the energy is recomputed on the server clock. Ticks that
-  /// arrive during a read are coalesced into one more read.
+  /// Waits for the realtime channel to join before the first read, so no
+  /// change can fall between the read and the subscription. The data source
+  /// ticks once the channel is joined, and that first tick starts the read. If
+  /// the channel has not joined after [joinTimeout], the state is read anyway;
+  /// the join tick, when it comes, re-reads.
+  ///
+  /// Each tick re-reads the state instead of patching it: orders and
+  /// discoveries live in other tables and the energy is recomputed on the
+  /// server clock. Ticks that arrive during a read are coalesced into one more
+  /// read.
   ///
   /// `merge_get_state` can itself update the row (first use, energy
-  /// regeneration), which costs one extra read.
+  /// regeneration). That event costs one extra read.
   @override
   Stream<MergePlayerState> watchState() {
     return Stream<MergePlayerState>.multi((controller) {
@@ -60,16 +71,20 @@ final class MergeRepository implements IMergeRepository {
         }
       }
 
+      Timer? fallback;
       final subscription = _dataSource.watchPlayerChanges().listen(
-        (_) => refresh(),
+        (_) {
+          fallback?.cancel();
+          refresh();
+        },
         onError: controller.addError,
       );
+      fallback = Timer(joinTimeout, refresh);
       controller.onCancel = () {
         closed = true;
+        fallback?.cancel();
         return subscription.cancel();
       };
-
-      refresh();
     });
   }
 

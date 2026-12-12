@@ -39,8 +39,18 @@ class _FakeMergeDataSource implements IMergeRemoteDataSource {
     );
   }
 
+  /// When true, every listener gets the tick the real data source sends once
+  /// the realtime channel is joined.
+  var joinOnListen = true;
+
   @override
-  Stream<void> watchPlayerChanges() => changes.stream;
+  Stream<void> watchPlayerChanges() {
+    return Stream<void>.multi((controller) {
+      final subscription = changes.stream.listen(controller.add);
+      controller.onCancel = subscription.cancel;
+      if (joinOnListen) scheduleMicrotask(() => controller.add(null));
+    });
+  }
 
   @override
   Future<MergeEventResultData> emitEvent({
@@ -63,6 +73,7 @@ void main() {
   });
 
   tearDown(() async {
+    MergeRepository.joinTimeout = const Duration(seconds: 5);
     await dataSource.changes.close();
   });
 
@@ -107,6 +118,57 @@ void main() {
   });
 
   group('watchState', () {
+    test('waits for the channel to join before the first read', () async {
+      dataSource.joinOnListen = false;
+      final states = <int>[];
+      final sub = sut.watchState().listen((s) => states.add(s.coins));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(dataSource.stateCalls, 0);
+
+      dataSource.coins = 2;
+      dataSource.changes.add(null); // the join tick
+      await Future<void>.delayed(Duration.zero);
+
+      expect(states, [2]);
+      await sub.cancel();
+    });
+
+    test('reads anyway when the channel does not join in time', () async {
+      MergeRepository.joinTimeout = const Duration(milliseconds: 40);
+      dataSource.joinOnListen = false;
+      final states = <int>[];
+      final sub = sut.watchState().listen((s) => states.add(s.coins));
+
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(dataSource.stateCalls, 0);
+
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      expect(states, [0]);
+      await sub.cancel();
+    });
+
+    test('a join before the timeout cancels the fallback read', () async {
+      MergeRepository.joinTimeout = const Duration(milliseconds: 40);
+      final sub = sut.watchState().listen((_) {});
+      await Future<void>.delayed(Duration.zero);
+      expect(dataSource.stateCalls, 1);
+
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(dataSource.stateCalls, 1);
+      await sub.cancel();
+    });
+
+    test('cancelling before the timeout never reads', () async {
+      MergeRepository.joinTimeout = const Duration(milliseconds: 40);
+      dataSource.joinOnListen = false;
+      final sub = sut.watchState().listen((_) {});
+      await sub.cancel();
+
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(dataSource.stateCalls, 0);
+    });
+
     test('emits the current state first', () async {
       dataSource.coins = 1;
       final states = <int>[];
