@@ -24,6 +24,10 @@ final class MergeBloc extends Bloc<MergeEvent, MergeState> {
   final IWatchMergeState _watchState;
   final IAnalytics _analytics;
 
+  /// Items whose modal was already queued in this session, so a dismissed item
+  /// is not shown again if the same id is found twice.
+  final Set<String> _queuedDiscoveryIds = {};
+
   /// Loads the state and the catalog, then follows the player's row so energy
   /// earned elsewhere (learning, regeneration) shows up without a call from
   /// the app. A failed refresh after the first load keeps the last state.
@@ -47,8 +51,8 @@ final class MergeBloc extends Bloc<MergeEvent, MergeState> {
     );
   }
 
-  /// Queues the modal of each item once; an item already waiting or missing
-  /// from the catalog is skipped.
+  /// Queues the modal of each item once; an item already queued (waiting or
+  /// dismissed) or missing from the catalog is skipped.
   void _onDiscoveriesFound(
     MergeDiscoveriesFound event,
     Emitter<MergeState> emit,
@@ -57,7 +61,9 @@ final class MergeBloc extends Bloc<MergeEvent, MergeState> {
     if (catalog == null) return;
     final queue = [...state.discoveryQueue];
     for (final id in event.itemIds) {
-      if (catalog.itemById(id) != null && !queue.contains(id)) queue.add(id);
+      if (catalog.itemById(id) != null && _queuedDiscoveryIds.add(id)) {
+        queue.add(id);
+      }
     }
     if (queue.length == state.discoveryQueue.length) return;
     emit(state.copyWith(discoveryQueue: queue));

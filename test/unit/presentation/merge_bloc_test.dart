@@ -235,6 +235,19 @@ void main() {
       await bloc.close();
     });
 
+    test('a dismissed item is not queued again', () async {
+      final bloc = await started();
+      bloc.add(const MergeDiscoveriesFound(['item-1']));
+      await Future<void>.delayed(Duration.zero);
+      bloc
+        ..add(const MergeDiscoveryDismissed())
+        ..add(const MergeDiscoveriesFound(['item-1']));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(bloc.state.discoveryQueue, isEmpty);
+      await bloc.close();
+    });
+
     test('items missing from the catalog are skipped', () async {
       final bloc = await started();
       bloc.add(const MergeDiscoveriesFound(['unknown']));
