@@ -5,6 +5,7 @@ import 'package:lume/layers/domain/models/merge/merge_catalog.dart';
 import 'package:lume/layers/domain/models/merge/merge_event_result.dart';
 import 'package:lume/layers/domain/models/merge/merge_player_state.dart';
 import 'package:lume/layers/domain/repository/merge_repository.dart';
+import 'package:lume/layers/domain/usecases/get_merge_catalog.dart';
 import 'package:lume/layers/domain/usecases/get_merge_state.dart';
 import 'package:lume/layers/domain/usecases/watch_merge_state.dart';
 
@@ -12,6 +13,7 @@ class _FakeMergeRepository implements IMergeRepository {
   _FakeMergeRepository(this.state);
 
   final MergePlayerState state;
+  final catalog = const MergeCatalog(items: [], orders: [], museumStages: []);
   final updates = StreamController<MergePlayerState>.broadcast();
   var getStateCalls = 0;
 
@@ -25,7 +27,7 @@ class _FakeMergeRepository implements IMergeRepository {
   Stream<MergePlayerState> watchState() => updates.stream;
 
   @override
-  Future<MergeCatalog> getCatalog() => throw UnimplementedError();
+  Future<MergeCatalog> getCatalog() async => catalog;
 
   @override
   Future<MergeEventResult> emitEvent({
@@ -60,6 +62,12 @@ void main() {
 
     expect(result, same(repository.state));
     expect(repository.getStateCalls, 1);
+  });
+
+  test('GetMergeCatalog returns the repository catalog', () async {
+    final result = await GetMergeCatalog(repository).call();
+
+    expect(result, same(repository.catalog));
   });
 
   test('WatchMergeState forwards the repository stream', () async {

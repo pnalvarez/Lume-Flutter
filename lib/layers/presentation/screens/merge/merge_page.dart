@@ -20,6 +20,7 @@ class MergePage extends StatelessWidget {
           return MergeBody(
             state: state,
             onBack: () => context.router.maybePop(),
+            onRetry: () => context.read<MergeBloc>().add(const MergeRetried()),
           );
         },
       ),

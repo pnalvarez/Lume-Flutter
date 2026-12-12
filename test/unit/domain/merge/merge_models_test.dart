@@ -230,4 +230,62 @@ void main() {
       );
     });
   });
+
+  group('MergeBoard.fromSnapshot', () {
+    Map<String, Object?> snapshot(List<Object?> cells) => {
+      'version': 1,
+      'cells': cells,
+    };
+
+    List<Object?> cells(Map<int, Object?> at) => [
+      for (var i = 0; i < MergeBoard.cellCount; i++) at[i],
+    ];
+
+    test('reads the saved items into their cells', () {
+      final board = MergeBoard.fromSnapshot(
+        snapshot(
+          cells({
+            0: {'chain': 'renaissance', 'level': 2},
+            62: {'chain': 'europe', 'level': 8},
+          }),
+        ),
+      );
+
+      expect(
+        board.itemAt(0),
+        const MergeItem(chainId: 'renaissance', level: 2),
+      );
+      expect(board.itemAt(62), const MergeItem(chainId: 'europe', level: 8));
+      expect(board.itemCount, 2);
+    });
+
+    test('an empty snapshot gives an empty board', () {
+      expect(MergeBoard.fromSnapshot(const {}), MergeBoard.empty());
+    });
+
+    test('a snapshot with the wrong number of cells gives an empty board', () {
+      expect(
+        MergeBoard.fromSnapshot(snapshot(const [null, null])),
+        MergeBoard.empty(),
+      );
+    });
+
+    test('skips cells that are not valid items', () {
+      final board = MergeBoard.fromSnapshot(
+        snapshot(
+          cells({
+            0: {'chain': 'europe', 'level': 0},
+            1: {'chain': 'europe', 'level': 9},
+            2: {'chain': '', 'level': 1},
+            3: {'chain': 'europe', 'level': '1'},
+            4: 'europe',
+            5: {'chain': 'europe', 'level': 1},
+          }),
+        ),
+      );
+
+      expect(board.itemCount, 1);
+      expect(board.itemAt(5), const MergeItem(chainId: 'europe', level: 1));
+    });
+  });
 }

@@ -21,6 +21,27 @@ class MergeBoard {
     return MergeBoard._(cells);
   }
 
+  /// The board a player saved, from its server snapshot
+  /// (`{"version": 1, "cells": [null | {"chain": text, "level": 1..8}]}`).
+  ///
+  /// An empty or unreadable snapshot gives an empty board, and so does a cell
+  /// that is not a valid item: a damaged save never stops the screen from
+  /// opening.
+  factory MergeBoard.fromSnapshot(Map<String, Object?> snapshot) {
+    final cells = snapshot['cells'];
+    if (cells is! List || cells.length != cellCount) return MergeBoard.empty();
+    return MergeBoard._([for (final cell in cells) _itemFromCell(cell)]);
+  }
+
+  static MergeItem? _itemFromCell(Object? cell) {
+    if (cell is! Map) return null;
+    final chain = cell['chain'];
+    final level = cell['level'];
+    if (chain is! String || chain.isEmpty || level is! int) return null;
+    if (level < MergeItem.minLevel || level > MergeItem.maxLevel) return null;
+    return MergeItem(chainId: chain, level: level);
+  }
+
   static const int columns = 7;
   static const int rows = 9;
   static const int cellCount = columns * rows;
