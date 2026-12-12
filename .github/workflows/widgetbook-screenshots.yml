@@ -113,6 +113,11 @@ jobs:
         if: steps.plan.outputs.count != '0'
         run: flutter build web --release -t lib/widgetbook/main.widgetbook.dart --output build/widgetbook
 
+      - uses: actions/setup-python@v5
+        if: steps.plan.outputs.count != '0'
+        with:
+          python-version: '3.12'
+
       - name: Install the browser
         if: steps.plan.outputs.count != '0'
         run: |
