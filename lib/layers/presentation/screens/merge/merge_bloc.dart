@@ -71,8 +71,7 @@ final class MergeBloc extends Bloc<MergeEvent, MergeState> {
 
     await emit.forEach(
       _watchState(),
-      onData: (player) =>
-          state.copyWith(player: player, energyOverride: null),
+      onData: (player) => state.copyWith(player: player, energyOverride: null),
       onError: (_, _) => state,
     );
   }
@@ -166,9 +165,7 @@ final class MergeBloc extends Bloc<MergeEvent, MergeState> {
     }
     if (next == null) return false;
 
-    emit(
-      state.copyWith(localBoard: next, selectedIndex: null, feedback: null),
-    );
+    emit(state.copyWith(localBoard: next, selectedIndex: null, feedback: null));
     _scheduleSave();
     return true;
   }

@@ -79,18 +79,14 @@ void main() {
     );
     expect(find.text(mergeFeedbackNoEnergy), findsOneWidget);
 
-    await tester.pumpWidget(
-      _host(MergeBody(state: _ready(), onBack: () {})),
-    );
+    await tester.pumpWidget(_host(MergeBody(state: _ready(), onBack: () {})));
     await tester.pumpAndSettle();
 
     expect(find.text(mergeFeedbackNoEnergy), findsNothing);
   });
 
   testWidgets('a merged item pops in without errors', (tester) async {
-    await tester.pumpWidget(
-      _host(MergeBody(state: _ready(), onBack: () {})),
-    );
+    await tester.pumpWidget(_host(MergeBody(state: _ready(), onBack: () {})));
     await tester.pumpAndSettle();
 
     await tester.pumpWidget(
