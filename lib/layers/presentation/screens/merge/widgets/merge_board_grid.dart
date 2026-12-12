@@ -3,6 +3,7 @@ import 'package:lume/layers/domain/models/merge/merge_board.dart';
 import 'package:lume/layers/domain/models/merge/merge_item.dart';
 import 'package:lume/layers/presentation/screens/merge/widgets/merge_item_tile.dart';
 import 'package:lume_design_system/atoms/merge/merge_tokens.dart';
+import 'package:lume_design_system/atoms/motion/motion.dart';
 import 'package:lume_design_system/atoms/spacing/spacings.dart';
 
 /// The 7×9 Merge board: one cell per [MergeBoard] index, each empty or holding
@@ -220,7 +221,10 @@ class _BoardCell extends StatelessWidget {
         ),
       ),
       childWhenDragging: const SizedBox.shrink(),
-      child: _tile(current, _tileState()),
+      child: _PopIn(
+        key: ValueKey(current),
+        child: _tile(current, _tileState()),
+      ),
     );
   }
 
@@ -243,6 +247,28 @@ class _BoardCell extends StatelessWidget {
       state: state,
       semanticLabel: semanticLabel,
       onTap: () => onTap?.call(index),
+    );
+  }
+}
+
+/// Grows its child from a smaller size when it first shows. A new key restarts
+/// it, so an item that spawns or becomes the next level pops in.
+class _PopIn extends StatelessWidget {
+  const _PopIn({super.key, required this.child});
+
+  final Widget child;
+
+  static const double _startScale = 0.6;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: _startScale, end: 1),
+      duration: AppMotion.slow,
+      curve: AppMotion.decelerate,
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
+      child: child,
     );
   }
 }

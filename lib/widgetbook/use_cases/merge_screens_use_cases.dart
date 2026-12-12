@@ -68,10 +68,14 @@ MergeState _ready({
   Map<int, (String, int)>? items,
   List<String> unlocks = const ['generator:easel'],
   bool withOrders = true,
+  int? selectedIndex,
+  MergeFeedback? feedback,
 }) {
   final now = DateTime(2026, 12, 12);
   return MergeState(
     status: MergeStatus.ready,
+    selectedIndex: selectedIndex,
+    feedback: feedback,
     catalog: _catalog,
     player: MergePlayerState(
       boardSnapshot: _snapshot(
@@ -165,6 +169,64 @@ Widget mergeBodyReadyBoardFull(BuildContext context) {
           i: (_chains[i % _chains.length], 1 + (i * 3) % 8),
       },
     ),
+    onBack: _noop,
+  );
+}
+
+@widgetbook.UseCase(
+  path: '[Lume]/[Screens]/Merge',
+  name: 'Ready - item selected',
+  type: MergeBody,
+)
+Widget mergeBodyReadyItemSelected(BuildContext context) {
+  // Cells 3 and 10 hold the same item, so picking one marks the other.
+  return MergeBody(
+    state: _ready(selectedIndex: 3),
+    onBack: _noop,
+    onCellTap: (_) {},
+    onDrop: (_, _) {},
+  );
+}
+
+@widgetbook.UseCase(
+  path: '[Lume]/[Screens]/Merge',
+  name: 'Ready - no energy message',
+  type: MergeBody,
+)
+Widget mergeBodyReadyNoEnergyMessage(BuildContext context) {
+  return MergeBody(
+    state: _ready(energy: 0, feedback: MergeFeedback.noEnergy),
+    onBack: _noop,
+  );
+}
+
+@widgetbook.UseCase(
+  path: '[Lume]/[Screens]/Merge',
+  name: 'Ready - board full message',
+  type: MergeBody,
+)
+Widget mergeBodyReadyBoardFullMessage(BuildContext context) {
+  return MergeBody(
+    state: _ready(
+      feedback: MergeFeedback.boardFull,
+      unlocks: const ['generator:easel', 'generator:globe'],
+      items: {
+        for (var i = 0; i < MergeBoard.cellCount; i++)
+          i: (_chains[i % _chains.length], 1 + (i * 3) % 8),
+      },
+    ),
+    onBack: _noop,
+  );
+}
+
+@widgetbook.UseCase(
+  path: '[Lume]/[Screens]/Merge',
+  name: 'Ready - spawn failed message',
+  type: MergeBody,
+)
+Widget mergeBodyReadySpawnFailedMessage(BuildContext context) {
+  return MergeBody(
+    state: _ready(feedback: MergeFeedback.spawnFailed),
     onBack: _noop,
   );
 }
