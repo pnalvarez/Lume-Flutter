@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lume/common/strings/merge_strings.dart';
+import 'package:lume/core/analytics/merge_analytics.dart';
 import 'package:lume/core/errors/api_exception.dart';
 import 'package:lume/layers/domain/models/merge/merge_board.dart';
 import 'package:lume/layers/domain/models/merge/merge_catalog.dart';
@@ -16,6 +17,8 @@ import 'package:lume/layers/presentation/screens/merge/merge_bloc.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_delivery_state.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_event.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_state.dart';
+
+import '../../helpers/fake_analytics.dart';
 
 const _catalog = MergeCatalog(
   items: [
@@ -151,7 +154,13 @@ void main() {
 
   tearDown(() async => watch.updates.close());
 
-  MergeBloc build() => MergeBloc(getState, _GetCatalog(), watch, deliver);
+  MergeBloc build() => MergeBloc(
+    getState,
+    _GetCatalog(),
+    watch,
+    MergeAnalytics(FakeAnalytics()),
+    deliver,
+  );
 
   Future<void> start(MergeBloc bloc) async {
     bloc.add(const MergeStarted());
