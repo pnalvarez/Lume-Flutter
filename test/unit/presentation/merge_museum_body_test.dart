@@ -111,9 +111,7 @@ void main() {
     expect(unlocked, 1);
   });
 
-  testWidgets('without enough coins the action is off', (
-    tester,
-  ) async {
+  testWidgets('without enough coins the action is off', tester) async {
     var unlocked = 0;
     await tester.pumpWidget(
       _host(MergeMuseumBody(
