@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lume/common/strings/merge_strings.dart';
+import 'package:lume/core/analytics/merge_analytics.dart';
 import 'package:lume/layers/domain/models/merge/merge_board.dart';
 import 'package:lume/layers/domain/models/merge/merge_catalog.dart';
 import 'package:lume/layers/domain/models/merge/merge_event_result.dart';
@@ -15,6 +16,7 @@ import 'package:lume/layers/presentation/screens/merge/merge_event.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_state.dart';
 import 'package:lume/layers/presentation/screens/merge/widgets/merge_generator_dock.dart';
 
+import '../../helpers/fake_analytics.dart';
 import '../../helpers/fake_merge_board_use_cases.dart';
 
 const _a1 = MergeItem(chainId: 'renaissance', level: 1);
@@ -96,6 +98,7 @@ void main() {
       _GetState(player ?? _player()),
       _GetCatalog(),
       watch,
+      MergeAnalytics(FakeAnalytics()),
       spawn,
       FakeMergeItems(),
       save,

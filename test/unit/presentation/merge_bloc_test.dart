@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lume/core/analytics/merge_analytics.dart';
 import 'package:lume/core/errors/api_exception.dart';
 import 'package:lume/layers/domain/models/merge/merge_catalog.dart';
 import 'package:lume/layers/domain/models/merge/merge_event_result.dart';
@@ -13,6 +14,7 @@ import 'package:lume/layers/presentation/screens/merge/merge_bloc.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_event.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_state.dart';
 
+import '../../helpers/fake_analytics.dart';
 import '../../helpers/fake_merge_board_use_cases.dart';
 
 MergePlayerState _player({int energy = 10, int coins = 0}) => MergePlayerState(
@@ -67,11 +69,13 @@ void main() {
   late _GetState getState;
   late _GetCatalog getCatalog;
   late _Watch watch;
+  late FakeAnalytics analytics;
 
   setUp(() {
     getState = _GetState([_player()]);
     getCatalog = _GetCatalog();
     watch = _Watch();
+    analytics = FakeAnalytics();
   });
 
   tearDown(() async => watch.updates.close());
@@ -80,6 +84,7 @@ void main() {
     getState,
     getCatalog,
     watch,
+    MergeAnalytics(analytics),
     FakeSpawnMergeItem([const MergeEventResult(saved: true)]),
     FakeMergeItems(),
     FakeSaveMergeBoard(),
@@ -193,6 +198,24 @@ void main() {
       expect(bloc.state.isReady, isTrue);
       expect(bloc.state.energy, 5);
       expect(getState.calls, 2);
+    },
+  );
+
+  blocTest<MergeBloc, MergeState>(
+    'started logs merge_opened once and retry does not log it again',
+    build: () {
+      getState = _GetState([const ApiNetworkException(), _player()]);
+      return build();
+    },
+    act: (bloc) async {
+      bloc.add(const MergeStarted());
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(const MergeRetried());
+    },
+    verify: (bloc) {
+      expect(analytics.events.map((e) => e.name), ['merge_opened']);
+      expect(analytics.events.single.parameters, isNull);
     },
   );
 }
