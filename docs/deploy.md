@@ -43,6 +43,12 @@ After each iOS or macOS TestFlight upload, `tool/ci/testflight_external.py` runs
 - The job is separate from the upload, so a failure here (for example Beta App Review rejecting the build) does not undo the TestFlight upload.
 - Uses the existing `APP_STORE_CONNECT_*` secrets; the API key needs **App Manager** or **Admin**.
 
+The job never declares export compliance. The app declares it in `ios/Runner/Info.plist` and `macos/Runner/Info.plist` (`ITSAppUsesNonExemptEncryption`), and the job fails with a clear message if App Store Connect still shows the build without an answer.
+
+The job fails (instead of finishing green) when the build ends in a state it does not recognise, for example `PROCESSING_EXCEPTION`, `BETA_REJECTED` or `EXPIRED`. It waits up to 10 minutes for `PROCESSING` to clear. Re-running it is safe: a build that is already in the group or already submitted is accepted, and a conflict is only tolerated after the job has checked the build's real state.
+
+The script has unit tests (`tool/ci/test_testflight_external.py`, the **CI scripts** job). Run them locally with `pip install -r tool/ci/requirements.txt` and `python3 -m unittest discover -s tool/ci -p 'test_*.py'`.
+
 One-time setup in App Store Connect → TestFlight → **Test Information**: fill in the beta app description, feedback email, contact details and, if the app needs a sign-in, the review account. Without them Apple rejects the Beta App Review submission and the job fails with that message.
 
 ### App Store release candidate (manual)

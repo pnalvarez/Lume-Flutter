@@ -731,7 +731,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/asc-venv"
           # shellcheck disable=SC1091
           source "$RUNNER_TEMP/asc-venv/bin/activate"
-          pip install --quiet PyJWT cryptography requests
+          pip install --quiet -r tool/ci/requirements.txt
           python3 tool/ci/testflight_external.py
 
   deploy-macos:
@@ -1104,7 +1104,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/asc-venv"
           # shellcheck disable=SC1091
           source "$RUNNER_TEMP/asc-venv/bin/activate"
-          pip install --quiet PyJWT cryptography requests
+          pip install --quiet -r tool/ci/requirements.txt
           python3 tool/ci/testflight_external.py
 
   deploy-web:
