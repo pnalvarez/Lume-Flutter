@@ -244,7 +244,7 @@ def cmd_shoot(args: argparse.Namespace) -> int:
                 url = f"http://127.0.0.1:{args.port}/?path={quote(path, safe='')}"
                 try:
                     page.goto(url, wait_until="load", timeout=60_000)
-                    page.wait_for_selector("flt-glass-pane", timeout=60_000)
+                    page.wait_for_selector("flt-glass-pane", state="attached", timeout=60_000)
                     page.wait_for_timeout(args.settle_ms)
                     page.screenshot(path=str(out / f"{slug(path)}.png"))
                     print(f"ok  {path}")
