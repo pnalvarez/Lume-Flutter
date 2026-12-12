@@ -75,10 +75,8 @@ MergeMuseumState _ready({
 Widget _host(MergeMuseumBody body) =>
     MaterialApp(theme: lumeLightTheme(), home: body);
 
-Finder get _unlockButton => find.widgetWithText(
-  LumeButton,
-  mergeMuseumUnlockAction,
-);
+Finder get _unlockButton =>
+    find.widgetWithText(LumeButton, mergeMuseumUnlockAction);
 
 void main() {
   testWidgets('ready shows the level, the five stages and what they unlock', (
@@ -99,11 +97,13 @@ void main() {
   testWidgets('with enough coins the unlock action fires', (tester) async {
     var unlocked = 0;
     await tester.pumpWidget(
-      _host(MergeMuseumBody(
-        state: _ready(),
-        onBack: () {},
-        onUnlock: () => unlocked++,
-      )),
+      _host(
+        MergeMuseumBody(
+          state: _ready(),
+          onBack: () {},
+          onUnlock: () => unlocked++,
+        ),
+      ),
     );
 
     await tester.tap(_unlockButton);
@@ -114,11 +114,13 @@ void main() {
   testWidgets('without enough coins the action is off', (tester) async {
     var unlocked = 0;
     await tester.pumpWidget(
-      _host(MergeMuseumBody(
-        state: _ready(coins: 40),
-        onBack: () {},
-        onUnlock: () => unlocked++,
-      )),
+      _host(
+        MergeMuseumBody(
+          state: _ready(coins: 40),
+          onBack: () {},
+          onUnlock: () => unlocked++,
+        ),
+      ),
     );
 
     expect(find.text(mergeMuseumMissingCoins(60)), findsOneWidget);
@@ -128,11 +130,13 @@ void main() {
 
   testWidgets('a complete museum has no unlock action', (tester) async {
     await tester.pumpWidget(
-      _host(MergeMuseumBody(
-        state: _ready(stage: 5, coins: 2000),
-        onBack: () {},
-        onUnlock: () {},
-      )),
+      _host(
+        MergeMuseumBody(
+          state: _ready(stage: 5, coins: 2000),
+          onBack: () {},
+          onUnlock: () {},
+        ),
+      ),
     );
 
     expect(find.text(mergeMuseumComplete), findsOneWidget);
@@ -141,11 +145,13 @@ void main() {
 
   testWidgets('a failed unlock shows the error', (tester) async {
     await tester.pumpWidget(
-      _host(MergeMuseumBody(
-        state: _ready(unlockFailed: true),
-        onBack: () {},
-        onUnlock: () {},
-      )),
+      _host(
+        MergeMuseumBody(
+          state: _ready(unlockFailed: true),
+          onBack: () {},
+          onUnlock: () {},
+        ),
+      ),
     );
 
     expect(find.text(mergeMuseumUnlockError), findsOneWidget);
@@ -162,11 +168,13 @@ void main() {
   testWidgets('offline shows the message and retries', (tester) async {
     var retried = 0;
     await tester.pumpWidget(
-      _host(MergeMuseumBody(
-        state: const MergeMuseumState(status: MergeStatus.offline),
-        onBack: () {},
-        onRetry: () => retried++,
-      )),
+      _host(
+        MergeMuseumBody(
+          state: const MergeMuseumState(status: MergeStatus.offline),
+          onBack: () {},
+          onRetry: () => retried++,
+        ),
+      ),
     );
 
     expect(find.text(mergeOfflineTitle), findsOneWidget);
@@ -176,10 +184,12 @@ void main() {
 
   testWidgets('error shows the message', (tester) async {
     await tester.pumpWidget(
-      _host(MergeMuseumBody(
-        state: const MergeMuseumState(status: MergeStatus.error),
-        onBack: () {},
-      )),
+      _host(
+        MergeMuseumBody(
+          state: const MergeMuseumState(status: MergeStatus.error),
+          onBack: () {},
+        ),
+      ),
     );
 
     expect(find.text(mergeLoadError), findsOneWidget);

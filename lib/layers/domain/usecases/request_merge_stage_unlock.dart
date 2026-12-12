@@ -15,10 +15,7 @@ class RequestMergeStageUnlock implements IRequestMergeStageUnlock {
   final IMergeRepository _repository;
 
   @override
-  Future<MergeEventResult> call({
-    required int stage,
-    required String eventId,
-  }) {
+  Future<MergeEventResult> call({required int stage, required String eventId}) {
     return _repository.emitEvent(
       type: MergeEventTypes.stageUnlockRequested,
       payload: {'stage': stage},
