@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lume/common/strings/curiosity_strings.dart';
 import 'package:lume/common/strings/trail_strings.dart';
+import 'package:lume/layers/presentation/screens/merge/widgets/merge_entry_items.dart';
 import 'package:lume/layers/presentation/screens/trail/home/home_state.dart';
 import 'package:lume_design_system/atoms/spacing/radius.dart';
 import 'package:lume_design_system/atoms/spacing/spacings.dart';
@@ -18,12 +19,16 @@ class HomeBody extends StatelessWidget {
     required this.onRetry,
     required this.onTrailPressed,
     required this.onCuriosityPressed,
+    this.onMergePressed,
   });
 
   final HomeState state;
   final VoidCallback onRetry;
   final ValueChanged<int> onTrailPressed;
   final VoidCallback onCuriosityPressed;
+
+  /// Opens Lume Merge. Only used while [HomeState.showMergeCard] is true.
+  final VoidCallback? onMergePressed;
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +66,10 @@ class HomeBody extends StatelessWidget {
               ? trailHomeGreetingFallback
               : state.greetingName,
           listChildren: [
+            if (state.showMergeCard) ...[
+              MergeHomeCard(onPressed: onMergePressed),
+              const SizedBox(height: AppSpacings.l),
+            ],
             if (state.curiosityRow case final curiosity?) ...[
               _HomeSection(
                 title: curiosityHomeSectionTitle,

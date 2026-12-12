@@ -99,6 +99,7 @@ final class HomeBloc extends Bloc<HomeEvent, HomeState> {
             email: profile?.email,
           ),
           trails: cards,
+          showMerge: _remoteConfig.lumeMergeEnabled,
         ),
       );
       if (!_remoteConfig.dailyCuriosityEnabled) {

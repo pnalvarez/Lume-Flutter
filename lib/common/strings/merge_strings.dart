@@ -12,3 +12,10 @@ const String mergeGeneratorGlobeLockedHint = 'Estágio 2 do museu';
 
 // Board.
 const String mergeBoardFull = 'Tabuleiro cheio';
+
+// Entry points.
+const String mergeHomeCardTitle = 'Construa seu Museu do Conhecimento';
+const String mergeHomeCardDescription =
+    'Junte peças, atenda pedidos e monte sua coleção.';
+const String mergeHubTileTitle = 'Lume Merge';
+const String mergeHubTileDescription = 'Junte peças e construa seu museu.';

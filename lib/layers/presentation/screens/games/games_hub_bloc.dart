@@ -57,6 +57,7 @@ final class GamesHubBloc extends Bloc<GamesHubEvent, GamesHubState> {
         isInitialLoading: true,
         clearInitialError: true,
         showArcade: showArcade,
+        showMerge: _remoteConfig.lumeMergeEnabled,
       ),
     );
     try {
@@ -71,6 +72,7 @@ final class GamesHubBloc extends Bloc<GamesHubEvent, GamesHubState> {
               if (allowed.contains(game.slug)) GamesHubCardUi.fromDomain(game),
           ],
           showArcade: showArcadeNow,
+          showMerge: _remoteConfig.lumeMergeEnabled,
         ),
       );
       if (showArcadeNow) {

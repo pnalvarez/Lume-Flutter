@@ -85,6 +85,7 @@ final class HomeState {
     this.pendingCuriosityDialog = false,
     this.pendingPushPrompt = false,
     this.isHandlingPushPrompt = false,
+    this.showMerge = false,
   });
 
   final HomeStatus status;
@@ -115,6 +116,13 @@ final class HomeState {
   /// gone but the queue is still held.
   final bool isHandlingPushPrompt;
 
+  /// Whether Lume Merge is on (Remote Config `lume_merge_enabled`).
+  final bool showMerge;
+
+  /// Whether Home shows the Merge hero card. Only once Home is ready, so the
+  /// card never shows over the loading or error states.
+  bool get showMergeCard => showMerge && status == HomeStatus.ready;
+
   /// Whether the page may present the notification dialog right now.
   bool get shouldShowPushPrompt =>
       pendingPushPrompt && !isHandlingPushPrompt && status == HomeStatus.ready;
@@ -140,6 +148,7 @@ final class HomeState {
     bool? pendingCuriosityDialog,
     bool? pendingPushPrompt,
     bool? isHandlingPushPrompt,
+    bool? showMerge,
   }) {
     return HomeState(
       status: status ?? this.status,
@@ -155,6 +164,7 @@ final class HomeState {
           : pendingCuriosityDialog ?? this.pendingCuriosityDialog,
       pendingPushPrompt: pendingPushPrompt ?? this.pendingPushPrompt,
       isHandlingPushPrompt: isHandlingPushPrompt ?? this.isHandlingPushPrompt,
+      showMerge: showMerge ?? this.showMerge,
     );
   }
 
@@ -169,7 +179,8 @@ final class HomeState {
       other.curiosity == curiosity &&
       other.pendingCuriosityDialog == pendingCuriosityDialog &&
       other.pendingPushPrompt == pendingPushPrompt &&
-      other.isHandlingPushPrompt == isHandlingPushPrompt;
+      other.isHandlingPushPrompt == isHandlingPushPrompt &&
+      other.showMerge == showMerge;
 
   @override
   int get hashCode => Object.hash(
@@ -182,5 +193,6 @@ final class HomeState {
     pendingCuriosityDialog,
     pendingPushPrompt,
     isHandlingPushPrompt,
+    showMerge,
   );
 }
