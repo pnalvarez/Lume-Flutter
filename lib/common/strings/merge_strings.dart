@@ -48,3 +48,21 @@ const String mergeDeliveryReactionLine =
 const String mergeDeliveryCuriosityTitle = 'Você sabia?';
 const String mergeDeliveryCoinsLabel = 'Moedas recebidas';
 const String mergeDeliveryContinue = 'Continuar';
+// Recharge checklist screen.
+const String mergeRechargeTitle = 'Recarregar energia';
+const String mergeRechargeLuminho = 'Luminho';
+const String mergeRechargeLineEmpty =
+    'Sua energia acabou! Aprenda algo novo e eu devolvo energia para você '
+    'continuar.';
+const String mergeRechargeLine =
+    'Aprender dá energia! Escolha uma atividade e volte para juntar mais '
+    'peças.';
+const String mergeRechargeLineFull =
+    'Sua energia está cheia. Quando precisar, é só voltar aqui!';
+const String mergeRechargeActivitiesTitle = 'Atividades recomendadas';
+const String mergeRechargeCardRead = 'Ler um card de curiosidade';
+const String mergeRechargeSubmodule = 'Concluir um submódulo';
+const String mergeRechargeMinigame = 'Jogar um minigame';
+const String mergeRechargeDailyChallenge = 'Completar o desafio do dia';
+String mergeRechargeProgress(int energy, int max) => '$energy de $max';
+String mergeRechargeReward(int amount) => '+$amount';

@@ -54,6 +54,11 @@ class AppRouter extends RootStackRouter {
       path: '/merge',
       guards: [authGuard, mergeGuard],
     ),
+    AutoRoute(
+      page: MergeRechargeRoute.page,
+      path: '/merge/recharge',
+      guards: [authGuard, mergeGuard],
+    ),
     AutoRoute(page: TrailDetailRoute.page, path: '/trail/:trailId'),
     AutoRoute(
       page: SubmoduleSessionRoute.page,
