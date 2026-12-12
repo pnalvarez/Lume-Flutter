@@ -146,6 +146,19 @@ jobs:
       - name: Check layer architecture
         run: bash tool/check_architecture.sh
 
+  ci-scripts:
+    name: CI scripts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install script dependencies
+        run: python3 -m pip install --quiet -r tool/ci/requirements.txt
+
+      - name: Test CI scripts
+        run: python3 -m unittest discover -s tool/ci -p 'test_*.py'
+
   build-android:
     name: Build Android
     runs-on: ubuntu-latest
