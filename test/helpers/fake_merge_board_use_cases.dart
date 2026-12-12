@@ -15,9 +15,10 @@ class FakeSpawnMergeItem implements ISpawnMergeItem {
 
   @override
   Future<MergeEventResult> call({required String generator}) async {
-    final next = results[generators.length < results.length
-        ? generators.length
-        : results.length - 1];
+    final next =
+        results[generators.length < results.length
+            ? generators.length
+            : results.length - 1];
     generators.add(generator);
     if (next is MergeEventResult) return next;
     throw next;
