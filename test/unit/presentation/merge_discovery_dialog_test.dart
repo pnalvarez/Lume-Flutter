@@ -17,8 +17,10 @@ const _discovery = MergeDiscoveryUi(
   trailId: 3,
 );
 
-Widget _host(MergeDiscoveryDialog dialog) =>
-    MaterialApp(theme: lumeLightTheme(), home: Scaffold(body: dialog));
+Widget _host(MergeDiscoveryDialog dialog) => MaterialApp(
+  theme: lumeLightTheme(),
+  home: Scaffold(body: dialog),
+);
 
 void main() {
   testWidgets('shows the banner, name, creator and curiosity', (tester) async {
@@ -136,10 +138,7 @@ void main() {
 
     test('is null without a queue or a catalog', () {
       expect(const MergeState().currentDiscovery, isNull);
-      expect(
-        const MergeState(discoveryQueue: ['a']).currentDiscovery,
-        isNull,
-      );
+      expect(const MergeState(discoveryQueue: ['a']).currentDiscovery, isNull);
       expect(
         const MergeState(
           catalog: catalog,

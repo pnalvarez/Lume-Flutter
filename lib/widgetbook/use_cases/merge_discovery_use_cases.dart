@@ -50,8 +50,7 @@ Widget mergeDiscoveryWithTrail(BuildContext context) => _host(_withTrail);
   name: 'No related trail',
   type: MergeDiscoveryDialog,
 )
-Widget mergeDiscoveryWithoutTrail(BuildContext context) =>
-    _host(_withoutTrail);
+Widget mergeDiscoveryWithoutTrail(BuildContext context) => _host(_withoutTrail);
 
 @widgetbook.UseCase(
   path: '[Lume]/[Screens]/Merge discovery',

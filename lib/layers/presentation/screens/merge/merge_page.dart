@@ -62,10 +62,7 @@ class MergePage extends StatelessWidget {
       await router.push(
         submoduleId == null
             ? TrailDetailRoute(trailId: trailId)
-            : SubmoduleSessionRoute(
-                trailId: trailId,
-                submoduleId: submoduleId,
-              ),
+            : SubmoduleSessionRoute(trailId: trailId, submoduleId: submoduleId),
       );
     }
     bloc.add(const MergeDiscoveryDismissed());
