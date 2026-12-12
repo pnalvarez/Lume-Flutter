@@ -48,3 +48,14 @@ Creates the Lume Merge player state and the backend event pipeline (epic #247): 
 - **Placeholders:** `merge_energy_cap()` (100) and `merge_energy_regen_seconds()` (300) are starting hypotheses, not validated balance; #267 owns tuning them.
 - `merge_players` is added to the `supabase_realtime` publication so the app can watch its own row.
 - Apply only with the owner's go-ahead (it depends on `01_merge_catalog.sql`), then run the `-- Verify` queries at the bottom of the file and the Supabase advisors.
+
+## `merge/05_merge_learning_energy.sql` (Lume Merge learning-to-energy events, #270)
+
+Adds the learning energy grants (epic #247) as database triggers, so trails and minigames need no Merge code. Apply it right after `02_merge_player_state.sql`: the dispatcher in 02 calls its handler. Pair file: `05_merge_learning_energy.rollback.sql`. Tests: `tests/05_merge_learning_energy_test.sql` (run on a dev or branch database; it rolls back).
+
+- **Sources, confirmed on Lume-Server:** `card_read` from `user_curiosities` (`seen` becomes true), `submodule_completed` from `xp_events` (`submodule_cleared`, the first clear only), `minigame_completed` from `game_matches` (`finished_at` set) and from `xp_events` (`arcade_round`), `daily_challenge_completed` from `user_daily_game_challenge` (`completed_at` set). `review_completed` has a handler but no trigger: no table records a finished review yet.
+- **Idempotency:** `trigger:<source>:<reference>` (curiosity id, `sub-<id>`, `match-<id>`, `arcade-<xp event id>`, challenge id), so a card or submodule grants once per account and repeats never grant twice.
+- **Grants:** +2 card, +10 submodule, +5 minigame, +15 daily challenge, +10 review, each with a daily cap per source in `America/Sao_Paulo` (`merge_learning_energy_config()`). The caps (10, 50, 25, 15, 30) are placeholders, not validated balance; #267 owns the shared energy config and may replace the function. Earned energy may go above the cap.
+- **Safety:** an account without a `merge_players` row is ignored (nothing recorded or created). A trigger failure is logged as a warning and never blocks the learning action. The app cannot emit these event types (`merge_emit_event` allows only app events).
+- Apply only with the owner's go-ahead: it adds triggers to four production tables. Dry-run first, run the `-- Verify` queries and the Supabase advisors.
+
