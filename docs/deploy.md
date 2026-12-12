@@ -371,6 +371,7 @@ Widgetbook is deployed from the same `deploy.yml` workflow (job `deploy-widgetbo
 
 Which branch is deployed:
 
+- Every push to `main` that touches `lib/`, `packages/`, `assets/`, `web/` or `pubspec.*` → production, through `.github/workflows/widgetbook-deploy.yml` (so a merged PR updates Widgetbook by itself; a newer merge cancels a run still in progress).
 - Tag push `v*` → production.
 - Manual run: pick the branch in the **Run workflow** dropdown and enable **Widgetbook**. `main` deploys to production; any other branch deploys a **preview** whose URL is printed in the job summary.
 
