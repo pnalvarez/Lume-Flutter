@@ -13,7 +13,8 @@ import 'package:lume_design_system/atoms/spacing/spacings.dart';
 /// - [AppMerge.level]: the marker shown on an item for levels 1 to 8.
 /// - [AppMerge.cell]: the look of a board cell in each [MergeCellState].
 ///
-/// Colors are picked from [AppColors] and nothing is copied from the concept
+/// The color values live in [AppColors.Merge], like every other palette; this
+/// file adds the structure around them. Nothing is copied from the concept
 /// board. Chain and level colors are the same in light and dark; cell colors
 /// are read from the [ColorScheme] so they follow the theme.
 abstract final class AppMerge {
@@ -31,7 +32,18 @@ abstract final class AppMerge {
   /// caught in development instead of drawing a wrong color.
   static MergeLevelMarker level(int level) {
     RangeError.checkValueInInterval(level, minLevel, maxLevel, 'level');
-    return _levelMarkers[level - 1];
+    final merge = AppColors.Merge;
+    final (background, foreground) = switch (level) {
+      1 => (merge.level1, merge.onLevelLight),
+      2 => (merge.level2, merge.onLevelLight),
+      3 => (merge.level3, merge.onLevelLight),
+      4 => (merge.level4, merge.onLevelLight),
+      5 => (merge.level5, merge.onLevelLight),
+      6 => (merge.level6, merge.onLevelDeep),
+      7 => (merge.level7, merge.onLevelLight),
+      _ => (merge.level8, merge.onLevelDeep),
+    };
+    return MergeLevelMarker(background: background, foreground: foreground);
   }
 
   /// Fill, border and opacity of a board cell in [state].
@@ -82,22 +94,6 @@ abstract final class AppMerge {
   /// Diameter of the level marker, and the marker inset from the tile corner.
   static const double levelMarkerSize = AppSpacings.l;
   static const double levelMarkerInset = AppSpacings.xs;
-
-  static const List<MergeLevelMarker> _levelMarkers = [
-    MergeLevelMarker(background: Color(0xFF94A3B8), foreground: _dark),
-    MergeLevelMarker(background: Color(0xFF60A5FA), foreground: _dark),
-    MergeLevelMarker(background: Color(0xFFA8D4D4), foreground: _dark),
-    MergeLevelMarker(background: Color(0xFF6EE7B7), foreground: _dark),
-    MergeLevelMarker(background: Color(0xFFF5A623), foreground: _dark),
-    MergeLevelMarker(background: Color(0xFFE85C7A), foreground: _light),
-    MergeLevelMarker(background: Color(0xFFA78BFA), foreground: _dark),
-    MergeLevelMarker(background: Color(0xFFE94560), foreground: _light),
-  ];
-
-  // Same values as AppColors.Surface.onSurface and
-  // AppColors.Primary.onPrimary, kept const so the marker list can be const.
-  static const Color _dark = Color(0xFF2A3A4E);
-  static const Color _light = Color(0xFFFFFFFF);
 }
 
 /// The state of one board cell.
@@ -138,19 +134,18 @@ class MergeChainAccent {
   final Color container;
 }
 
-@immutable
 class _MergeChainPalette {
   const _MergeChainPalette();
 
   /// Art chain.
-  final MergeChainAccent art = const MergeChainAccent(
-    accent: Color(0xFFA78BFA),
-    container: Color(0xFFEDEAF8),
+  MergeChainAccent get art => MergeChainAccent(
+    accent: AppColors.Merge.artAccent,
+    container: AppColors.Merge.artContainer,
   );
 
   /// Geography chain.
-  final MergeChainAccent geography = const MergeChainAccent(
-    accent: Color(0xFF6EE7B7),
-    container: Color(0xFFE0F5F5),
+  MergeChainAccent get geography => MergeChainAccent(
+    accent: AppColors.Merge.geographyAccent,
+    container: AppColors.Merge.geographyContainer,
   );
 }

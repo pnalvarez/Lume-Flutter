@@ -42,39 +42,44 @@ void main() {
       }
     });
 
-    test('markers use colors that already exist in AppColors', () {
-      final palette = AppColors.Extra;
-      final known = {
-        palette.slate,
-        palette.sky,
-        palette.teal,
-        palette.mint,
-        palette.amber,
-        palette.pinkDeep,
-        palette.violet,
-        palette.rose,
-      };
-      for (var l = 1; l <= 8; l++) {
-        expect(known, contains(AppMerge.level(l).background));
-      }
-      expect(AppMerge.level(1).foreground, AppColors.Surface.onSurface);
-      expect(AppMerge.level(6).foreground, AppColors.Primary.onPrimary);
+    test('marker colors match the palette they repeat', () {
+      final extra = AppColors.Extra;
+      final merge = AppColors.Merge;
+      expect(merge.level1, extra.slate);
+      expect(merge.level2, extra.sky);
+      expect(merge.level3, extra.teal);
+      expect(merge.level4, extra.mint);
+      expect(merge.level5, extra.amber);
+      expect(merge.level6, extra.pinkDeep);
+      expect(merge.level7, extra.violet);
+      expect(merge.level8, extra.rose);
+      expect(merge.onLevelLight, AppColors.Surface.onSurface);
+      expect(merge.onLevelDeep, AppColors.Primary.onPrimary);
+    });
+
+    test('markers read their colors from AppColors.Merge', () {
+      expect(AppMerge.level(1).background, AppColors.Merge.level1);
+      expect(AppMerge.level(6).foreground, AppColors.Merge.onLevelDeep);
+      expect(AppMerge.level(8).background, AppColors.Merge.level8);
     });
   });
 
   group('AppMerge.Chain', () {
     test('chains are told apart by their accent', () {
-      expect(
-        AppMerge.Chain.art.accent,
-        isNot(AppMerge.Chain.geography.accent),
-      );
+      expect(AppMerge.Chain.art.accent, isNot(AppMerge.Chain.geography.accent));
     });
 
-    test('accents come from AppColors', () {
-      expect(AppMerge.Chain.art.accent, AppColors.Extra.violet);
-      expect(AppMerge.Chain.art.container, AppColors.Extra.purpleLight);
-      expect(AppMerge.Chain.geography.accent, AppColors.Extra.mint);
-      expect(AppMerge.Chain.geography.container, AppColors.Extra.tealLight);
+    test('accents come from AppColors.Merge', () {
+      expect(AppMerge.Chain.art.accent, AppColors.Merge.artAccent);
+      expect(AppMerge.Chain.art.container, AppColors.Merge.artContainer);
+      expect(AppMerge.Chain.geography.accent, AppColors.Merge.geographyAccent);
+    });
+
+    test('Merge chain colors match the palette they repeat', () {
+      expect(AppColors.Merge.artAccent, AppColors.Extra.violet);
+      expect(AppColors.Merge.artContainer, AppColors.Extra.purpleLight);
+      expect(AppColors.Merge.geographyAccent, AppColors.Extra.mint);
+      expect(AppColors.Merge.geographyContainer, AppColors.Extra.tealLight);
     });
   });
 
@@ -95,14 +100,11 @@ void main() {
       });
 
       test('states can be told apart (${scheme.brightness.name})', () {
-        final looks = {
-          for (final state in MergeCellState.values)
-            (
-              AppMerge.cell(scheme, state).fill,
-              AppMerge.cell(scheme, state).border,
-              AppMerge.cell(scheme, state).borderWidth,
-            ),
-        };
+        final looks = <String>{};
+        for (final state in MergeCellState.values) {
+          final style = AppMerge.cell(scheme, state);
+          looks.add('${style.fill}|${style.border}|${style.borderWidth}');
+        }
         expect(looks, hasLength(MergeCellState.values.length));
       });
     }

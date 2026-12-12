@@ -175,10 +175,7 @@ class _CellSwatch extends StatelessWidget {
             decoration: BoxDecoration(
               color: style.fill,
               borderRadius: BorderRadius.circular(AppMerge.cellRadius),
-              border: Border.all(
-                color: style.border,
-                width: style.borderWidth,
-              ),
+              border: Border.all(color: style.border, width: style.borderWidth),
             ),
           ),
         ),
