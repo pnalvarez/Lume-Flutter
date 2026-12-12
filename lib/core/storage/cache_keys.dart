@@ -7,6 +7,7 @@ abstract final class CacheKeys {
   static const gameTrails = 'cache:game_trails';
   static const hubGames = 'cache:hub_games';
   static const dailyCuriosity = 'cache:daily_curiosity';
+  static const mergeCatalog = 'cache:merge_catalog:v1';
 
   static String submoduleGames(int submoduleId) =>
       'cache:submodule_games:v3:$submoduleId';
