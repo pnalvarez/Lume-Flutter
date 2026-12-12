@@ -103,6 +103,7 @@ void main() {
         'energy_regen_seconds': 300,
         'coins': 40,
         'museum_stage': 3,
+        'unlocks': ['generator:easel', 'generator:globe', 'wing:painting'],
         'orders': [
           {
             'order_id': 'order-1',
@@ -128,6 +129,11 @@ void main() {
       expect(state.energyRegenSeconds, 300);
       expect(state.coins, 40);
       expect(state.museumStage, 3);
+      expect(state.unlocks, [
+        'generator:easel',
+        'generator:globe',
+        'wing:painting',
+      ]);
       expect(state.serverTime, DateTime.utc(2026, 12, 12, 9, 10));
       expect(state.orders.single.status, MergeOrderStatus.delivered);
       expect(
@@ -135,6 +141,19 @@ void main() {
         DateTime.utc(2026, 12, 12, 8, 45),
       );
       expect(state.discoveredItemIds, {'item-1', 'item-2'});
+    });
+
+    test('reads a state without unlocks as having none', () {
+      final state = MergePlayerStateMapper.toDomain(
+        MergePlayerStateData.fromJson({
+          'energy': 1,
+          'energy_max': 100,
+          'energy_updated_at': '2026-12-12T09:00:00+00:00',
+          'server_time': '2026-12-12T09:10:00+00:00',
+        }),
+      );
+
+      expect(state.unlocks, isEmpty);
     });
 
     test('reads an unknown order status as active', () {

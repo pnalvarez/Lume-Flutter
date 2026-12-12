@@ -10,6 +10,9 @@ Widget colorBrandAndSemantic(BuildContext context) =>
 Widget colorExtra(BuildContext context) =>
     const _ColorCatalog(group: 'Extra & Spectrum');
 
+@widgetbook.UseCase(name: 'Merge', type: _ColorCatalog)
+Widget colorMerge(BuildContext context) => const _ColorCatalog(group: 'Merge');
+
 // ---------------------------------------------------------------------------
 
 class _ColorCatalog extends StatelessWidget {
@@ -20,6 +23,7 @@ class _ColorCatalog extends StatelessWidget {
   Widget build(BuildContext context) {
     final swatches = switch (group) {
       'Extra & Spectrum' => _extraSwatches,
+      'Merge' => _mergeSwatches,
       _ => _brandSwatches,
     };
 
@@ -53,6 +57,23 @@ class _ColorCatalog extends StatelessWidget {
     ('Surface Low', AppColors.Surface.surfaceContainerLow),
     ('Outline', AppColors.Outline.outline),
     ('Outline Variant', AppColors.Outline.outlineVariant),
+  ];
+
+  static final _mergeSwatches = <(String, Color)>[
+    ('Art Accent', AppColors.Merge.artAccent),
+    ('Art Container', AppColors.Merge.artContainer),
+    ('Geography Accent', AppColors.Merge.geographyAccent),
+    ('Geography Container', AppColors.Merge.geographyContainer),
+    ('Level 1', AppColors.Merge.level1),
+    ('Level 2', AppColors.Merge.level2),
+    ('Level 3', AppColors.Merge.level3),
+    ('Level 4', AppColors.Merge.level4),
+    ('Level 5', AppColors.Merge.level5),
+    ('Level 6', AppColors.Merge.level6),
+    ('Level 7', AppColors.Merge.level7),
+    ('Level 8', AppColors.Merge.level8),
+    ('On Level Light', AppColors.Merge.onLevelLight),
+    ('On Level Deep', AppColors.Merge.onLevelDeep),
   ];
 
   static final _extraSwatches = <(String, Color)>[

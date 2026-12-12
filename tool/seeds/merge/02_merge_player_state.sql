@@ -1,8 +1,8 @@
 -- #251 Lume Merge: player state, event pipeline and RPCs.
 -- Epic #247. Idempotent. One transaction. Rollback: 02_merge_player_state.rollback.sql.
 -- Depends on 01_merge_catalog.sql (#250). Apply 03_merge_orders.sql (#268) and then
--- 05_merge_learning_energy.sql (#270) right after it: the dispatcher and
--- merge_get_state call functions defined there.
+-- 04_merge_museum.sql (#269) and 05_merge_learning_energy.sql (#270) right after it: the
+-- dispatcher and merge_get_state call functions defined there.
 -- DO NOT apply without owner go-ahead. Dry-run with BEGIN + RAISE EXCEPTION.
 --
 -- All player writes are backend events. The app has SELECT on its own rows and
@@ -356,6 +356,7 @@ BEGIN
     WHEN 'card_read', 'submodule_completed', 'minigame_completed',
          'daily_challenge_completed', 'review_completed'
       THEN public.merge_handle_learning_event(p_user_id, v_event_id, p_type, p_payload)
+    WHEN 'stage_unlock_requested' THEN public.merge_handle_stage_unlock_requested(p_user_id, v_event_id, p_payload)
     ELSE NULL
   END;
 
@@ -417,6 +418,7 @@ BEGIN
     'energy_regen_seconds', public.merge_energy_regen_seconds(),
     'coins', v_player.coins,
     'museum_stage', v_player.museum_stage,
+    'unlocks', public.merge_unlocked_keys(v_player.museum_stage),
     'orders', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'order_id', o.order_id,
@@ -452,7 +454,7 @@ SET search_path = public, pg_temp
 AS $$
 DECLARE
   v_user uuid := auth.uid();
-  v_app_types text[] := ARRAY['board_saved', 'order_delivered'];
+  v_app_types text[] := ARRAY['board_saved', 'order_delivered', 'stage_unlock_requested'];
 BEGIN
   IF v_user IS NULL THEN
     RAISE EXCEPTION 'not authenticated' USING ERRCODE = '42501';

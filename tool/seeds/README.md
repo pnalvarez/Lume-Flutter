@@ -58,9 +58,17 @@ Adds order issuing and the `order_delivered` handler (epic #247). Apply it right
 - **Trust:** the items come from the client and are not checked against the board, so a modified client can deliver any active order. Coins are bounded (each order pays once, 20 orders) but are not proof of play.
 - When the catalog has no eligible order left, the player has fewer than 3.
 
+## `merge/04_merge_museum.sql` (Lume Merge museum evolution, #269)
+
+Adds the `stage_unlock_requested` handler (epic #247). Apply it right after `03_merge_orders.sql`: the dispatcher and `merge_get_state` in 02 call its functions. Pair file: `04_merge_museum.rollback.sql`. Tests: `tests/04_merge_museum_test.sql` (run on a dev or branch database; it rolls back).
+
+- **`stage_unlock_requested`:** payload `{"stage": 2..5}`, allowed from the app. The stage must be the one right after the player's current stage. The handler spends that stage's `coin_cost` from `merge_museum_stages` and moves the player to it. It is rejected when the stage is already unlocked, is not the next one, or the coins are not enough; a replay with the same event id returns the first result and spends nothing.
+- **State:** `merge_get_state` now returns `unlocks`, every unlock key of the stages up to the player's, in stage order (for example `["generator:easel", "generator:globe"]`). The app reads it as `MergePlayerState.unlocks`. Costs and unlock keys come from the catalog, so rebalancing is a catalog update.
+- Coins come from delivered orders (#268), which a client can claim, so a stage is bought only with coins the player holds, but those coins are not proof of play.
+
 ## `merge/05_merge_learning_energy.sql` (Lume Merge learning-to-energy events, #270)
 
-Adds the learning energy grants (epic #247) as database triggers, so trails and minigames need no Merge code. Apply it right after `03_merge_orders.sql`: the dispatcher in 02 calls its handler. Pair file: `05_merge_learning_energy.rollback.sql`. Tests: `tests/05_merge_learning_energy_test.sql` (run on a dev or branch database; it rolls back).
+Adds the learning energy grants (epic #247) as database triggers, so trails and minigames need no Merge code. Apply it right after `04_merge_museum.sql`: the dispatcher in 02 calls its handler. Pair file: `05_merge_learning_energy.rollback.sql`. Tests: `tests/05_merge_learning_energy_test.sql` (run on a dev or branch database; it rolls back).
 
 - **Sources, confirmed on Lume-Server:** `card_read` from `user_curiosities` (`seen` becomes true), `submodule_completed` from `xp_events` (`submodule_cleared`, the first clear only), `minigame_completed` from `game_matches` (`finished_at` set) and from `xp_events` (`arcade_round`), `daily_challenge_completed` from `user_daily_game_challenge` (`completed_at` set). `review_completed` has a handler but no trigger: no table records a finished review yet.
 - **Idempotency:** `trigger:<source>:<reference>` (curiosity id, `sub-<id>`, `match-<id>`, `arcade-<xp event id>`, challenge id), so a card or submodule grants once per account and repeats never grant twice.

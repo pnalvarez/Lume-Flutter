@@ -1,7 +1,7 @@
 -- #270 Lume Merge: learning-to-energy events.
 -- Epic #247. Idempotent. One transaction. Rollback: 05_merge_learning_energy.rollback.sql.
 -- Depends on 01_merge_catalog.sql (#250), 02_merge_player_state.sql (#251) and
--- 03_merge_orders.sql (#268, merge_get_state calls it). Apply right after 03: the
+-- 03_merge_orders.sql (#268, merge_get_state calls it). Apply right after 04: the
 -- 02 dispatcher calls the handler below. DO NOT apply without owner go-ahead. Dry-run with BEGIN + RAISE EXCEPTION. Tests:
 -- tests/05_merge_learning_energy_test.sql (rolls back).
 --

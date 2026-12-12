@@ -14,6 +14,7 @@ class MergePlayerStateData {
     this.energyRegenSeconds = 0,
     this.coins = 0,
     this.museumStage = 1,
+    this.unlocks = const [],
     this.orders = const [],
     this.discoveries = const [],
   });
@@ -33,6 +34,11 @@ class MergePlayerStateData {
 
   @JsonKey(defaultValue: 1)
   final int museumStage;
+
+  /// Keys unlocked by the museum stages reached so far, in stage order (for
+  /// example `generator:globe`).
+  @JsonKey(defaultValue: <String>[])
+  final List<String> unlocks;
 
   @JsonKey(defaultValue: <MergePlayerOrderData>[])
   final List<MergePlayerOrderData> orders;
