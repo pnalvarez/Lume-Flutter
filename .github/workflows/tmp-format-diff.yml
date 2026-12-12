@@ -13,6 +13,7 @@ jobs:
         with:
           channel: stable
           cache: true
+      - run: flutter pub get
       - name: Format and show the diff
         run: |
           mapfile -t files < <(
@@ -22,5 +23,5 @@ jobs:
           )
           dart format "${files[@]}" || true
           echo "=== FORMAT DIFF ==="
-          git diff
+          git diff -- lib/layers/presentation/screens/merge lib/widgetbook/use_cases lib/common test/layers packages/lume_design_system
           echo "=== END ==="
