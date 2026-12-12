@@ -49,9 +49,18 @@ Creates the Lume Merge player state and the backend event pipeline (epic #247): 
 - `merge_players` is added to the `supabase_realtime` publication so the app can watch its own row.
 - Apply only with the owner's go-ahead (it depends on `01_merge_catalog.sql`), then run the `-- Verify` queries at the bottom of the file and the Supabase advisors.
 
+## `merge/03_merge_orders.sql` (Lume Merge orders and coins, #268)
+
+Adds order issuing and the `order_delivered` handler (epic #247). Apply it right after `02_merge_player_state.sql`: the dispatcher and `merge_get_state` in 02 now call its functions. Pair file: `03_merge_orders.rollback.sql`. Tests: `tests/03_merge_orders_test.sql` (run on a dev or branch database; it rolls back).
+
+- **Issuing:** a player has up to 3 active orders (`merge_max_open_orders()`), drawn from `merge_orders` whose `min_museum_stage` is at most the player's stage, lowest stage first and then by slug. An order is issued to a player once. `merge_get_state` tops the player up on every read, so the first orders appear on first use.
+- **`order_delivered`:** payload `{"order_id": uuid, "items": [{"chain", "level"}]}`, allowed from the app. The items must equal the order's required items (same multiset, any order). A valid delivery credits `coin_reward` once, marks the order delivered and issues the next one. A replay with the same event id returns the first result; delivering an order that is not active, or with the wrong items, is rejected.
+- **Trust:** the items come from the client and are not checked against the board, so a modified client can deliver any active order. Coins are bounded (each order pays once, 20 orders) but are not proof of play.
+- When the catalog has no eligible order left, the player has fewer than 3.
+
 ## `merge/05_merge_learning_energy.sql` (Lume Merge learning-to-energy events, #270)
 
-Adds the learning energy grants (epic #247) as database triggers, so trails and minigames need no Merge code. Apply it right after `02_merge_player_state.sql`: the dispatcher in 02 calls its handler. Pair file: `05_merge_learning_energy.rollback.sql`. Tests: `tests/05_merge_learning_energy_test.sql` (run on a dev or branch database; it rolls back).
+Adds the learning energy grants (epic #247) as database triggers, so trails and minigames need no Merge code. Apply it right after `03_merge_orders.sql`: the dispatcher in 02 calls its handler. Pair file: `05_merge_learning_energy.rollback.sql`. Tests: `tests/05_merge_learning_energy_test.sql` (run on a dev or branch database; it rolls back).
 
 - **Sources, confirmed on Lume-Server:** `card_read` from `user_curiosities` (`seen` becomes true), `submodule_completed` from `xp_events` (`submodule_cleared`, the first clear only), `minigame_completed` from `game_matches` (`finished_at` set) and from `xp_events` (`arcade_round`), `daily_challenge_completed` from `user_daily_game_challenge` (`completed_at` set). `review_completed` has a handler but no trigger: no table records a finished review yet.
 - **Idempotency:** `trigger:<source>:<reference>` (curiosity id, `sub-<id>`, `match-<id>`, `arcade-<xp event id>`, challenge id), so a card or submodule grants once per account and repeats never grant twice.
