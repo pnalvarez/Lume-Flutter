@@ -1,6 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lume/app/navigation/app_router.gr.dart';
 import 'package:lume/core/di/di.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_bloc.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_body.dart';
@@ -21,6 +22,8 @@ class MergePage extends StatelessWidget {
             state: state,
             onBack: () => context.router.maybePop(),
             onRetry: () => context.read<MergeBloc>().add(const MergeRetried()),
+            onRechargePressed: () =>
+                context.router.push(const MergeRechargeRoute()),
           );
         },
       ),
