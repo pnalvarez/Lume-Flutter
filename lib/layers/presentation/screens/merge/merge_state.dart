@@ -82,10 +82,11 @@ final class MergeState {
     ];
   }
 
-  /// Name of the catalog item on the board, for screen readers. Null when
-  /// the catalog does not know it.
-  String? itemLabel(int index, MergeItem item) =>
-      catalog?.itemAt(chain: item.chainId, level: item.level)?.name;
+  /// Name of the catalog item on the board, for screen readers. Falls back to
+  /// the chain id when the catalog does not know the item.
+  String itemLabel(int index, MergeItem item) =>
+      catalog?.itemAt(chain: item.chainId, level: item.level)?.name ??
+      item.chainId;
 
   /// The player's open orders, with how much of each item the board holds.
   /// Orders the catalog does not know are left out.

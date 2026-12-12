@@ -200,7 +200,7 @@ void main() {
   });
 
   group('itemLabel', () {
-    test('is the catalog name, or null for an unknown item', () {
+    test('is the catalog name, or the chain for an unknown item', () {
       final state = _ready();
 
       expect(
@@ -209,7 +209,7 @@ void main() {
       );
       expect(
         state.itemLabel(0, const MergeItem(chainId: 'europe', level: 1)),
-        isNull,
+        'europe',
       );
     });
   });
