@@ -34,6 +34,14 @@ const String mergeOfflineMessage =
     'O Lume Merge precisa de internet. Conecte-se e tente de novo.';
 const String mergeRetry = 'Tentar de novo';
 
+// Board feedback.
+const String mergeFeedbackBoardFull =
+    'Tabuleiro cheio. Junte peças para abrir espaço.';
+const String mergeFeedbackNoEnergy = 'Sem energia. Recarregue para continuar.';
+const String mergeFeedbackGeneratorLocked =
+    'Este gerador ainda está bloqueado.';
+const String mergeFeedbackSpawnFailed =
+    'Não foi possível criar a peça. Tente de novo.';
 // Recharge checklist screen.
 const String mergeRechargeTitle = 'Recarregar energia';
 const String mergeRechargeLuminho = 'Luminho';

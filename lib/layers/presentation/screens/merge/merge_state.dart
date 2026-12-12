@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:lume/common/strings/merge_strings.dart';
 import 'package:lume/layers/domain/models/merge/merge_board.dart';
 import 'package:lume/layers/domain/models/merge/merge_catalog.dart';
+import 'package:lume/layers/domain/models/merge/merge_engine.dart';
 import 'package:lume/layers/domain/models/merge/merge_item.dart';
 import 'package:lume/layers/domain/models/merge/merge_player_state.dart';
 import 'package:lume/layers/presentation/screens/merge/widgets/merge_generator_dock.dart';
@@ -23,12 +24,22 @@ enum MergeStatus {
   ready,
 }
 
+/// A short message about the last tap on the board.
+enum MergeFeedback { boardFull, noEnergy, generatorLocked, spawnFailed }
+
+const Object _keep = Object();
+
 @immutable
 final class MergeState {
   const MergeState({
     this.status = MergeStatus.loading,
     this.player,
     this.catalog,
+    this.localBoard,
+    this.selectedIndex,
+    this.feedback,
+    this.energyOverride,
+    this.spawning = false,
   });
 
   final MergeStatus status;
@@ -39,6 +50,23 @@ final class MergeState {
   /// Orders and items. Null until the first load succeeds.
   final MergeCatalog? catalog;
 
+  /// The board as the player left it on this screen, ahead of the saved one.
+  /// Null until the first move; then it wins over the saved snapshot.
+  final MergeBoard? localBoard;
+
+  /// Cell the player picked, if any.
+  final int? selectedIndex;
+
+  /// Message about the last tap, if any.
+  final MergeFeedback? feedback;
+
+  /// Energy the server reported after the last spawn, until the next player
+  /// update arrives.
+  final int? energyOverride;
+
+  /// A spawn is waiting for the server.
+  final bool spawning;
+
   bool get isLoading => status == MergeStatus.loading;
   bool get isError => status == MergeStatus.error;
   bool get isOffline => status == MergeStatus.offline;
@@ -47,14 +75,17 @@ final class MergeState {
   bool get isReady =>
       status == MergeStatus.ready && player != null && catalog != null;
 
-  /// The saved board; empty before the player's first save.
+  /// The board to draw: the local one once the player moved, else the saved
+  /// one; empty before the player's first save.
   MergeBoard get board {
+    final local = localBoard;
+    if (local != null) return local;
     final current = player;
     if (current == null) return MergeBoard.empty();
     return MergeBoard.fromSnapshot(current.boardSnapshot);
   }
 
-  int get energy => player?.energy ?? 0;
+  int get energy => energyOverride ?? player?.energy ?? 0;
   int get energyMax => player?.energyMax ?? 0;
   int get coins => player?.coins ?? 0;
 
@@ -64,6 +95,26 @@ final class MergeState {
   /// Whether a generator can spawn now: there is energy and a free cell.
   /// Whether a given generator is unlocked is in [generatorSlots].
   bool get canSpawn => isReady && !energyEmpty && !boardFull;
+
+  /// Cells the picked item can merge with. Empty when nothing is picked.
+  Set<int> get mergeReadyIndexes {
+    final from = selectedIndex;
+    if (from == null) return const {};
+    final current = board;
+    return {
+      for (var i = 0; i < MergeBoard.cellCount; i++)
+        if (MergeEngine.canMerge(current, from: from, to: i)) i,
+    };
+  }
+
+  /// Copy for [feedback], or null when there is none.
+  String? get feedbackMessage => switch (feedback) {
+    MergeFeedback.boardFull => mergeFeedbackBoardFull,
+    MergeFeedback.noEnergy => mergeFeedbackNoEnergy,
+    MergeFeedback.generatorLocked => mergeFeedbackGeneratorLocked,
+    MergeFeedback.spawnFailed => mergeFeedbackSpawnFailed,
+    null => null,
+  };
 
   /// The generators of the dock, unlocked by the museum stages reached.
   List<MergeGeneratorSlot> get generatorSlots {
@@ -147,15 +198,33 @@ final class MergeState {
     );
   }
 
+  /// A copy with the given fields replaced. [selectedIndex], [feedback] and
+  /// [energyOverride] can be set to null to clear them.
   MergeState copyWith({
     MergeStatus? status,
     MergePlayerState? player,
     MergeCatalog? catalog,
+    MergeBoard? localBoard,
+    Object? selectedIndex = _keep,
+    Object? feedback = _keep,
+    Object? energyOverride = _keep,
+    bool? spawning,
   }) {
     return MergeState(
       status: status ?? this.status,
       player: player ?? this.player,
       catalog: catalog ?? this.catalog,
+      localBoard: localBoard ?? this.localBoard,
+      selectedIndex: identical(selectedIndex, _keep)
+          ? this.selectedIndex
+          : selectedIndex as int?,
+      feedback: identical(feedback, _keep)
+          ? this.feedback
+          : feedback as MergeFeedback?,
+      energyOverride: identical(energyOverride, _keep)
+          ? this.energyOverride
+          : energyOverride as int?,
+      spawning: spawning ?? this.spawning,
     );
   }
 
@@ -164,8 +233,22 @@ final class MergeState {
       other is MergeState &&
       other.status == status &&
       identical(other.player, player) &&
-      identical(other.catalog, catalog);
+      identical(other.catalog, catalog) &&
+      other.localBoard == localBoard &&
+      other.selectedIndex == selectedIndex &&
+      other.feedback == feedback &&
+      other.energyOverride == energyOverride &&
+      other.spawning == spawning;
 
   @override
-  int get hashCode => Object.hash(status, player, catalog);
+  int get hashCode => Object.hash(
+    status,
+    player,
+    catalog,
+    localBoard,
+    selectedIndex,
+    feedback,
+    energyOverride,
+    spawning,
+  );
 }
