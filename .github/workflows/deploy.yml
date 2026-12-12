@@ -1,5 +1,6 @@
 # Deploy Lume to Firebase App Distribution (Android + iOS), TestFlight (iOS / macOS),
 # App Store Connect release candidate (iOS), and Vercel (Flutter web + Widgetbook).
+# TestFlight builds are shared with the external tester group(s) by default.
 #
 # Triggers:
 #   - Push a version tag: git tag v1.0.0 && git push origin v1.0.0
@@ -38,6 +39,10 @@ on:
         description: Deploy iOS → TestFlight
         type: boolean
         default: true
+      testflight_external:
+        description: Share the TestFlight builds with external testers (submits Beta App Review)
+        type: boolean
+        default: true
       ios_release_candidate:
         description: iOS → App Store version (upload + attach build as RC)
         type: boolean
@@ -70,6 +75,9 @@ env:
   FIREBASE_ANDROID_APP_ID: 1:145151164143:android:2d2d7ec6d6ad0e73ca251a
   FIREBASE_IOS_APP_ID: 1:145151164143:ios:879a519584454d1eca251a
   FIREBASE_TESTER_GROUPS: internal
+  # External TestFlight group(s), comma-separated. Override with the repository
+  # variable TESTFLIGHT_EXTERNAL_GROUPS (Settings → Secrets and variables → Actions).
+  TESTFLIGHT_EXTERNAL_GROUPS: ${{ vars.TESTFLIGHT_EXTERNAL_GROUPS || 'External' }}
   IOS_BUNDLE_ID: com.lume.learning.app
   MACOS_BUNDLE_ID: com.lume.learning.app
 
@@ -692,12 +700,46 @@ jobs:
           )
           PY
 
+  # After the TestFlight upload: wait for processing, add the build to the
+  # external group(s) and submit it for Beta App Review. Default on; manual runs
+  # can turn it off with the "testflight_external" input.
+  ios-testflight-external:
+    name: iOS → TestFlight external testers
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && inputs.testflight_external)
+    needs: deploy-ios
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Share build with external testers
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_API_PRIVATE_KEY }}
+          BUNDLE_ID: ${{ env.IOS_BUNDLE_ID }}
+          PLATFORM: IOS
+          BUILD_NUMBER: ${{ needs.deploy-ios.outputs.build_number }}
+          EXTERNAL_GROUPS: ${{ env.TESTFLIGHT_EXTERNAL_GROUPS }}
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/asc-venv"
+          # shellcheck disable=SC1091
+          source "$RUNNER_TEMP/asc-venv/bin/activate"
+          pip install --quiet PyJWT cryptography requests
+          python3 tool/ci/testflight_external.py
+
   deploy-macos:
     name: macOS → TestFlight
     if: >-
       github.event_name == 'push' ||
       (github.event_name == 'workflow_dispatch' && inputs.macos)
     runs-on: macos-latest
+    outputs:
+      build_number: ${{ steps.upload_pkg.outputs.build_number }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -957,6 +999,7 @@ jobs:
           PY
 
       - name: Build, package, and upload macOS to TestFlight
+        id: upload_pkg
         env:
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
@@ -1015,6 +1058,7 @@ jobs:
             if [[ "$status" -eq 0 ]]; then
               echo "Uploaded macOS build to TestFlight with CFBundleVersion=$build_number"
               echo "MACOS_BUILD_NUMBER=$build_number" >> "$GITHUB_ENV"
+              echo "build_number=$build_number" >> "$GITHUB_OUTPUT"
               exit 0
             fi
 
@@ -1031,6 +1075,35 @@ jobs:
             echo "::error::macOS TestFlight upload failed with a non-duplicate error (exit $status)."
             exit "$status"
           done
+
+  macos-testflight-external:
+    name: macOS → TestFlight external testers
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && inputs.testflight_external)
+    needs: deploy-macos
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Share build with external testers
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_API_PRIVATE_KEY }}
+          BUNDLE_ID: ${{ env.MACOS_BUNDLE_ID }}
+          PLATFORM: MAC_OS
+          BUILD_NUMBER: ${{ needs.deploy-macos.outputs.build_number }}
+          EXTERNAL_GROUPS: ${{ env.TESTFLIGHT_EXTERNAL_GROUPS }}
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/asc-venv"
+          # shellcheck disable=SC1091
+          source "$RUNNER_TEMP/asc-venv/bin/activate"
+          pip install --quiet PyJWT cryptography requests
+          python3 tool/ci/testflight_external.py
 
   deploy-web:
     name: Web → Vercel

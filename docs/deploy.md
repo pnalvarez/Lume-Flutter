@@ -4,6 +4,7 @@ Deploys **Lume** to:
 
 - **Android** → [Firebase App Distribution](https://firebase.google.com/docs/app-distribution)
 - **iOS** → [TestFlight](https://developer.apple.com/testflight/) and [Firebase App Distribution](https://firebase.google.com/docs/app-distribution) (ad hoc IPA)
+- **TestFlight external testers** → every iOS and macOS TestFlight build is added to the external beta group and submitted for Beta App Review (on by default)
 - **iOS App Store RC** → App Store Connect version (attach uploaded build; manual submit)
 - **macOS** → [TestFlight](https://developer.apple.com/testflight/) (same App Store Connect app / bundle ID)
 - **Web** → [Vercel](https://vercel.com) (`flutter build web` → production deploy)
@@ -18,7 +19,7 @@ Ensure `android/app/google-services.json` is committed — the Android release b
 | Trigger | Behavior |
 |---------|----------|
 | Push tag `v*` (e.g. `v1.0.1`) | Deploy Android + iOS + macOS + Web + Widgetbook |
-| Manual **workflow_dispatch** | Toggle Android / iOS / **iOS App Store RC** / macOS / Web / **Widgetbook** (macOS and RC default off; Widgetbook defaults on) |
+| Manual **workflow_dispatch** | Toggle Android / iOS / **iOS App Store RC** / macOS / Web / **Widgetbook** / **TestFlight external testers** (macOS and RC default off; Widgetbook and external testers default on) |
 
 Actions run titles use `run-name`, e.g. `Deploy v1.0.1 (android, ios, macos, web)` on a tag, or `Deploy manual (android, ios)` when only those platforms are selected.
 
@@ -32,6 +33,17 @@ Recommended release flow:
 git tag v1.0.1
 git push origin main --tags
 ```
+
+### TestFlight external testers
+
+After each iOS or macOS TestFlight upload, `tool/ci/testflight_external.py` runs in its own job (**iOS → TestFlight external testers**, **macOS → TestFlight external testers**). It waits for App Store Connect to process the build, adds it to the external group, turns on tester notifications and submits the build for Beta App Review when Apple still needs to review it. Apple reviews the first build of each marketing version; later builds of an approved version reach testers without a review.
+
+- Tag pushes always do this. Manual runs do it unless you turn off **Share the TestFlight builds with external testers**.
+- The group name is `External` by default. To use another name (or several, comma-separated), set the repository variable `TESTFLIGHT_EXTERNAL_GROUPS` (Settings → Secrets and variables → Actions → Variables). If the group does not exist, the job creates it; add testers or a public link in [App Store Connect](https://appstoreconnect.apple.com) → TestFlight → External Testing.
+- The job is separate from the upload, so a failure here (for example Beta App Review rejecting the build) does not undo the TestFlight upload.
+- Uses the existing `APP_STORE_CONNECT_*` secrets; the API key needs **App Manager** or **Admin**.
+
+One-time setup in App Store Connect → TestFlight → **Test Information**: fill in the beta app description, feedback email, contact details and, if the app needs a sign-in, the review account. Without them Apple rejects the Beta App Review submission and the job fails with that message.
 
 ### App Store release candidate (manual)
 
