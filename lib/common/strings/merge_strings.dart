@@ -12,3 +12,7 @@ const String mergeGeneratorGlobeLockedHint = 'Estágio 2 do museu';
 
 // Board.
 const String mergeBoardFull = 'Tabuleiro cheio';
+
+// Orders.
+const String mergeOrderReady = 'Pronto para entregar';
+const String mergeOrderInProgress = 'Em andamento';
