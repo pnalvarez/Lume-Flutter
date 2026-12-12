@@ -13,22 +13,20 @@ import 'package:lume/layers/presentation/screens/merge/recharge/merge_recharge_s
 
 import '../../helpers/fake_analytics.dart';
 
-MergePlayerState _player({
-  int energy = 0,
-  List<String> granted = const [],
-}) => MergePlayerState(
-  boardSnapshot: const {},
-  energy: energy,
-  energyMax: 100,
-  energyUpdatedAt: DateTime.utc(2026, 12, 12, 9),
-  energyRegenSeconds: 120,
-  coins: 0,
-  museumStage: 1,
-  energyGrantedToday: granted,
-  orders: const [],
-  discoveries: const [],
-  serverTime: DateTime.utc(2026, 12, 12, 9),
-);
+MergePlayerState _player({int energy = 0, List<String> granted = const []}) =>
+    MergePlayerState(
+      boardSnapshot: const {},
+      energy: energy,
+      energyMax: 100,
+      energyUpdatedAt: DateTime.utc(2026, 12, 12, 9),
+      energyRegenSeconds: 120,
+      coins: 0,
+      museumStage: 1,
+      energyGrantedToday: granted,
+      orders: const [],
+      discoveries: const [],
+      serverTime: DateTime.utc(2026, 12, 12, 9),
+    );
 
 class _GetState implements IGetMergeState {
   _GetState(this.result);

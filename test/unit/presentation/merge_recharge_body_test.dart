@@ -150,7 +150,9 @@ void main() {
 
   testWidgets('loading state draws no checklist', (tester) async {
     await tester.pumpWidget(
-      _host(MergeRechargeBody(state: const MergeRechargeState(), onBack: () {})),
+      _host(
+        MergeRechargeBody(state: const MergeRechargeState(), onBack: () {}),
+      ),
     );
 
     expect(find.byType(ChecklistRow), findsNothing);
