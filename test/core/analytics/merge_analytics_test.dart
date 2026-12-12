@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lume/core/analytics/analytics.dart';
 import 'package:lume/core/analytics/merge_analytics.dart';
+import 'package:lume/core/analytics/merge_analytics_events.dart';
+import 'package:lume/core/analytics/merge_energy_source.dart';
+import 'package:lume/core/analytics/merge_exit_origin.dart';
 
 import '../../helpers/fake_analytics.dart';
 

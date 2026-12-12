@@ -3,8 +3,11 @@
 Epic #247, ticket #271. Client events are logged through `IMergeAnalytics`
 (`lib/core/analytics/merge_analytics.dart`) on top of the project's
 `IAnalytics` / Firebase Analytics wrapper. Callers never see event names or
-parameter keys: the constants live in `MergeAnalyticsEvents` /
-`MergeAnalyticsParams`. Events ship with the feature they measure, so each UI
+parameter keys: the constants live in `MergeAnalyticsEvents`
+(`merge_analytics_events.dart`) and `MergeAnalyticsParams`
+(`merge_analytics_params.dart`); the energy sources and exit origins are the
+enums in `merge_energy_source.dart` and `merge_exit_origin.dart`, all under
+`lib/core/analytics/`. Events ship with the feature they measure, so each UI
 ticket calls its method when it lands.
 
 ## Events
