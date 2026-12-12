@@ -15,3 +15,15 @@ final class MergeStarted extends MergeEvent {
 final class MergeRetried extends MergeEvent {
   const MergeRetried();
 }
+
+/// The player tapped the order [orderId] to deliver it.
+final class MergeOrderDeliveryRequested extends MergeEvent {
+  const MergeOrderDeliveryRequested(this.orderId);
+
+  final String orderId;
+}
+
+/// The player closed the delivery reaction or the delivery notice.
+final class MergeDeliveryDismissed extends MergeEvent {
+  const MergeDeliveryDismissed();
+}

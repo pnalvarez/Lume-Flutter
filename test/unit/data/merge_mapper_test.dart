@@ -209,6 +209,27 @@ void main() {
 
       expect(result.saved, isFalse);
       expect(result.newDiscoveryItemIds, isEmpty);
+      expect(result.delivered, isFalse);
+      expect(result.coinsAwarded, 0);
+      expect(result.newOrderIds, isEmpty);
+    });
+
+    test('maps an order delivery', () {
+      final result = MergeEventResultMapper.toDomain(
+        MergeEventResultData.fromJson({
+          'delivered': true,
+          'order_id': 'o1',
+          'coins_awarded': 40,
+          'coins': 140,
+          'new_order_ids': ['o4'],
+        }),
+      );
+
+      expect(result.delivered, isTrue);
+      expect(result.orderId, 'o1');
+      expect(result.coinsAwarded, 40);
+      expect(result.coins, 140);
+      expect(result.newOrderIds, ['o4']);
     });
   });
 }

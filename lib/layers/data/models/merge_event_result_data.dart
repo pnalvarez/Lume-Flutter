@@ -9,6 +9,11 @@ class MergeEventResultData {
   const MergeEventResultData({
     this.saved = false,
     this.newDiscoveryItemIds = const [],
+    this.delivered = false,
+    this.orderId,
+    this.coinsAwarded = 0,
+    this.coins,
+    this.newOrderIds = const [],
   });
 
   @JsonKey(defaultValue: false)
@@ -16,6 +21,19 @@ class MergeEventResultData {
 
   @JsonKey(defaultValue: <String>[])
   final List<String> newDiscoveryItemIds;
+
+  @JsonKey(defaultValue: false)
+  final bool delivered;
+
+  final String? orderId;
+
+  @JsonKey(defaultValue: 0)
+  final int coinsAwarded;
+
+  final int? coins;
+
+  @JsonKey(defaultValue: <String>[])
+  final List<String> newOrderIds;
 
   factory MergeEventResultData.fromJson(Map<String, dynamic> json) =>
       _$MergeEventResultDataFromJson(json);

@@ -106,6 +106,11 @@ abstract final class MergeEventResultMapper {
     return MergeEventResult(
       saved: data.saved,
       newDiscoveryItemIds: List.unmodifiable(data.newDiscoveryItemIds),
+      delivered: data.delivered,
+      orderId: data.orderId,
+      coinsAwarded: data.coinsAwarded,
+      coins: data.coins,
+      newOrderIds: List.unmodifiable(data.newOrderIds),
     );
   }
 }
