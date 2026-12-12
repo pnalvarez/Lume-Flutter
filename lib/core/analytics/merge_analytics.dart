@@ -44,18 +44,16 @@ final class MergeAnalytics implements IMergeAnalytics {
       });
 
   @override
-  void mergePerformed({required String itemId, required int level}) =>
-      _log(MergeAnalyticsEvents.mergePerformed, {
-        MergeAnalyticsParams.itemId: itemId,
-        MergeAnalyticsParams.level: level,
-      });
+  void mergePerformed({required String itemId, required int level}) => _log(
+    MergeAnalyticsEvents.mergePerformed,
+    {MergeAnalyticsParams.itemId: itemId, MergeAnalyticsParams.level: level},
+  );
 
   @override
-  void orderCompleted({required String orderId, required int coins}) =>
-      _log(MergeAnalyticsEvents.mergeOrderCompleted, {
-        MergeAnalyticsParams.orderId: orderId,
-        MergeAnalyticsParams.coins: coins,
-      });
+  void orderCompleted({required String orderId, required int coins}) => _log(
+    MergeAnalyticsEvents.mergeOrderCompleted,
+    {MergeAnalyticsParams.orderId: orderId, MergeAnalyticsParams.coins: coins},
+  );
 
   @override
   void energyEmpty() => _log(MergeAnalyticsEvents.mergeEnergyEmpty);

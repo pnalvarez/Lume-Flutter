@@ -10,12 +10,8 @@ import 'package:lume/layers/presentation/screens/merge/merge_state.dart';
 
 @injectable
 final class MergeBloc extends Bloc<MergeEvent, MergeState> {
-  MergeBloc(
-    this._getState,
-    this._getCatalog,
-    this._watchState,
-    this._analytics,
-  ) : super(const MergeState()) {
+  MergeBloc(this._getState, this._getCatalog, this._watchState, this._analytics)
+    : super(const MergeState()) {
     on<MergeStarted>(_onOpened);
     on<MergeRetried>(_onLoad);
   }
