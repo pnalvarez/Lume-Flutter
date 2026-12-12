@@ -15,6 +15,16 @@ abstract interface class IRealtimeClient {
     required String filterValue,
     String schema = 'public',
   });
+
+  /// Emits the new row of each insert or update on [table] where
+  /// [filterColumn] equals [filterValue]. Deletes are ignored. Cancelling the
+  /// subscription leaves the channel.
+  Stream<Map<String, dynamic>> watchRowChanges({
+    required String table,
+    required String filterColumn,
+    required String filterValue,
+    String schema = 'public',
+  });
 }
 
 @LazySingleton(as: IRealtimeClient)
@@ -59,6 +69,59 @@ final class RealtimeClient implements IRealtimeClient {
               if (controller.isClosed) return;
               controller.add(Map<String, dynamic>.from(payload.newRecord));
             },
+          )
+          .subscribe();
+    };
+
+    controller.onCancel = () async {
+      final subscribed = channel;
+      channel = null;
+      if (subscribed == null) return;
+      await _client.removeChannel(subscribed);
+    };
+
+    return controller.stream;
+  }
+
+  @override
+  Stream<Map<String, dynamic>> watchRowChanges({
+    required String table,
+    required String filterColumn,
+    required String filterValue,
+    String schema = 'public',
+  }) {
+    final controller = StreamController<Map<String, dynamic>>();
+    RealtimeChannel? channel;
+
+    void emit(PostgresChangePayload payload) {
+      if (controller.isClosed) return;
+      controller.add(Map<String, dynamic>.from(payload.newRecord));
+    }
+
+    controller.onListen = () {
+      final topic =
+          'changes:$schema.$table:$filterColumn=$filterValue'
+          ':${identityHashCode(controller)}';
+      final filter = PostgresChangeFilter(
+        type: PostgresChangeFilterType.eq,
+        column: filterColumn,
+        value: filterValue,
+      );
+      channel = _client
+          .channel(topic)
+          .onPostgresChanges(
+            event: PostgresChangeEvent.insert,
+            schema: schema,
+            table: table,
+            filter: filter,
+            callback: emit,
+          )
+          .onPostgresChanges(
+            event: PostgresChangeEvent.update,
+            schema: schema,
+            table: table,
+            filter: filter,
+            callback: emit,
           )
           .subscribe();
     };

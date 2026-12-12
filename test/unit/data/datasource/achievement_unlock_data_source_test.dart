@@ -36,6 +36,14 @@ class _FakeRealtime implements IRealtimeClient {
     calls.add(call);
     return call.controller.stream;
   }
+
+  @override
+  Stream<Map<String, dynamic>> watchRowChanges({
+    required String table,
+    required String filterColumn,
+    required String filterValue,
+    String schema = 'public',
+  }) => throw UnimplementedError();
 }
 
 void main() {
