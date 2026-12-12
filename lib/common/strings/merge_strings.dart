@@ -3,6 +3,10 @@
 const String mergeTitle = 'Lume Merge';
 const String mergeComingSoon = 'Em breve';
 
+const String mergeHudEnergy = 'Energia';
+const String mergeHudCoins = 'Moedas';
+const String mergeHudRecharge = 'Recarregar energia';
+
 const String mergeGeneratorEasel = 'Cavalete';
 const String mergeGeneratorGlobe = 'Globo';
 const String mergeGeneratorNoEnergy = 'Sem energia';
@@ -16,3 +20,10 @@ const String mergeBoardFull = 'Tabuleiro cheio';
 // Orders.
 const String mergeOrderReady = 'Pronto para entregar';
 const String mergeOrderInProgress = 'Em andamento';
+
+// Entry points.
+const String mergeHomeCardTitle = 'Construa seu Museu do Conhecimento';
+const String mergeHomeCardDescription =
+    'Junte peças, atenda pedidos e monte sua coleção.';
+const String mergeHubTileTitle = 'Lume Merge';
+const String mergeHubTileDescription = 'Junte peças e construa seu museu.';

@@ -131,6 +131,7 @@ class _HomeViewState extends State<_HomeView> {
           onTrailPressed: (trailId) {
             context.read<HomeBloc>().add(HomeTrailPressed(trailId));
           },
+          onMergePressed: () => context.router.push(const MergeRoute()),
         );
       },
     );

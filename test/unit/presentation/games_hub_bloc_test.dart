@@ -192,6 +192,7 @@ class _VisualChoiceGameMatch implements IVisualChoiceGameMatch {
 
 class _RemoteConfig implements IRemoteConfig {
   bool arcade = true;
+  bool merge = false;
   bool achievements = false;
   Set<String> slugs = RemoteConfigDefaults.enabledGameSlugsDefault;
 
@@ -202,7 +203,7 @@ class _RemoteConfig implements IRemoteConfig {
   bool get dailyCuriosityEnabled => false;
 
   @override
-  bool get lumeMergeEnabled => false;
+  bool get lumeMergeEnabled => merge;
 
   @override
   bool get achievementsEnabled => achievements;
@@ -315,6 +316,33 @@ void main() {
       isA<GamesHubState>()
           .having((s) => s.generalGames, 'general', hasLength(1))
           .having((s) => s.visualGames, 'visual', isEmpty),
+    ],
+  );
+
+  blocTest<GamesHubBloc, GamesHubState>(
+    'shows the Merge tile when lume_merge_enabled is on',
+    build: () {
+      remoteConfig.merge = true;
+      return buildBloc();
+    },
+    act: (bloc) => bloc.add(const GamesHubStarted()),
+    expect: () => [
+      const GamesHubState(
+        isInitialLoading: true,
+        showArcade: true,
+        showMerge: true,
+      ),
+      isA<GamesHubState>().having((s) => s.showMerge, 'showMerge', isTrue),
+    ],
+  );
+
+  blocTest<GamesHubBloc, GamesHubState>(
+    'hides the Merge tile when lume_merge_enabled is off',
+    build: buildBloc,
+    act: (bloc) => bloc.add(const GamesHubStarted()),
+    expect: () => [
+      const GamesHubState(isInitialLoading: true, showArcade: true),
+      isA<GamesHubState>().having((s) => s.showMerge, 'showMerge', isFalse),
     ],
   );
 
