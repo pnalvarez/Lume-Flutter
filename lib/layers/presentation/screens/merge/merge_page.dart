@@ -39,6 +39,8 @@ class MergePage extends StatelessWidget {
               ),
               onRechargePressed: () =>
                   context.router.push(const MergeRechargeRoute()),
+              onAlbumPressed: () =>
+                  context.router.push(const MergeAlbumRoute()),
             );
           },
         ),

@@ -57,6 +57,8 @@ class MergeDiscoveryDialog extends StatelessWidget {
     required this.onLearnMore,
     required this.onClose,
     this.artSource = const MergeEmojiArtSource(),
+    this.showBanner = true,
+    this.closeLabel = mergeDiscoveryClose,
   });
 
   final MergeDiscoveryUi discovery;
@@ -66,6 +68,13 @@ class MergeDiscoveryDialog extends StatelessWidget {
   final VoidCallback onLearnMore;
   final VoidCallback onClose;
   final MergeItemArtSource artSource;
+
+  /// Whether the "new discovery" banner is drawn. Off when the item is shown
+  /// again, for example in the album.
+  final bool showBanner;
+
+  /// Label of the close button.
+  final String closeLabel;
 
   static const double _imageHeight = 180;
 
@@ -88,8 +97,10 @@ class MergeDiscoveryDialog extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Banner(scheme: scheme),
-              const SizedBox(height: AppSpacings.l),
+              if (showBanner) ...[
+                _Banner(scheme: scheme),
+                const SizedBox(height: AppSpacings.l),
+              ],
               _DetailImage(
                 discovery: discovery,
                 artSource: artSource,
@@ -133,7 +144,7 @@ class MergeDiscoveryDialog extends StatelessWidget {
                 const SizedBox(height: AppSpacings.s),
               ],
               LumeButton(
-                label: mergeDiscoveryClose,
+                label: closeLabel,
                 type: discovery.canLearnMore
                     ? LumeButtonType.outlined
                     : LumeButtonType.elevated,
