@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:lume/layers/presentation/screens/merge/widgets/merge_generator_dock.dart';
 
 @immutable
 sealed class MergeEvent {
@@ -34,4 +35,38 @@ final class MergeDiscoveryShown extends MergeEvent {
 /// The modal of the first queued discovery was closed; shows the next one.
 final class MergeDiscoveryDismissed extends MergeEvent {
   const MergeDiscoveryDismissed();
+}
+
+/// A generator was tapped: spends energy on the server and places the item it
+/// returns on the board.
+final class MergeSpawnRequested extends MergeEvent {
+  const MergeSpawnRequested(this.generator);
+
+  final MergeGeneratorKind generator;
+}
+
+/// A board cell was tapped: picks an item, drops the picked item on the cell,
+/// or clears the pick.
+final class MergeCellTapped extends MergeEvent {
+  const MergeCellTapped(this.index);
+
+  final int index;
+}
+
+/// A dragged item was dropped on a cell: `(from, to)`.
+final class MergeItemDropped extends MergeEvent {
+  const MergeItemDropped({required this.from, required this.to});
+
+  final int from;
+  final int to;
+}
+
+/// The short pause after the last move is over: saves the board.
+final class MergeBoardSaveDue extends MergeEvent {
+  const MergeBoardSaveDue();
+}
+
+/// The board message was shown long enough.
+final class MergeFeedbackExpired extends MergeEvent {
+  const MergeFeedbackExpired();
 }

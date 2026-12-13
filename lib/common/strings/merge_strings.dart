@@ -39,6 +39,15 @@ const String mergeDiscoveryBanner = 'Nova descoberta!';
 const String mergeDiscoveryCuriosityLabel = 'Curiosidade';
 const String mergeDiscoveryLearnMore = 'Quer saber mais?';
 const String mergeDiscoveryClose = 'Continuar';
+
+// Board feedback.
+const String mergeFeedbackBoardFull =
+    'Tabuleiro cheio. Junte peças para abrir espaço.';
+const String mergeFeedbackNoEnergy = 'Sem energia. Recarregue para continuar.';
+const String mergeFeedbackGeneratorLocked =
+    'Este gerador ainda está bloqueado.';
+const String mergeFeedbackSpawnFailed =
+    'Não foi possível criar a peça. Tente de novo.';
 // Recharge checklist screen.
 const String mergeRechargeTitle = 'Recarregar energia';
 const String mergeRechargeLuminho = 'Luminho';

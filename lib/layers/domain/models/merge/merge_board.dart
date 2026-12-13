@@ -80,6 +80,16 @@ class MergeBoard {
   /// Whether no cell is free.
   bool get isFull => !_cells.contains(null);
 
+  /// The snapshot the server stores for this board, the inverse of
+  /// [MergeBoard.fromSnapshot].
+  Map<String, Object?> toSnapshot() => {
+    'version': 1,
+    'cells': [
+      for (final item in _cells)
+        item == null ? null : {'chain': item.chainId, 'level': item.level},
+    ],
+  };
+
   /// A copy with [item] at [index].
   MergeBoard withItem(int index, MergeItem? item) {
     RangeError.checkValidIndex(index, _cells, 'index', cellCount);

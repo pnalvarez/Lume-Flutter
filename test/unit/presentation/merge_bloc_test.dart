@@ -7,6 +7,7 @@ import 'package:lume/core/analytics/merge_analytics_events.dart';
 import 'package:lume/core/analytics/merge_analytics_params.dart';
 import 'package:lume/core/errors/api_exception.dart';
 import 'package:lume/layers/domain/models/merge/merge_catalog.dart';
+import 'package:lume/layers/domain/models/merge/merge_event_result.dart';
 import 'package:lume/layers/domain/models/merge/merge_player_state.dart';
 import 'package:lume/layers/domain/usecases/get_merge_catalog.dart';
 import 'package:lume/layers/domain/usecases/get_merge_state.dart';
@@ -16,6 +17,7 @@ import 'package:lume/layers/presentation/screens/merge/merge_event.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_state.dart';
 
 import '../../helpers/fake_analytics.dart';
+import '../../helpers/fake_merge_board_use_cases.dart';
 
 MergePlayerState _player({int energy = 10, int coins = 0}) => MergePlayerState(
   boardSnapshot: const {},
@@ -105,8 +107,15 @@ void main() {
 
   tearDown(() async => watch.updates.close());
 
-  MergeBloc build() =>
-      MergeBloc(getState, getCatalog, watch, MergeAnalytics(analytics));
+  MergeBloc build() => MergeBloc(
+    getState,
+    getCatalog,
+    watch,
+    MergeAnalytics(analytics),
+    FakeSpawnMergeItem([const MergeEventResult(saved: true)]),
+    FakeMergeItems(),
+    FakeSaveMergeBoard(),
+  );
 
   test('starts loading', () {
     expect(build().state.isLoading, isTrue);

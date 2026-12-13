@@ -5,6 +5,7 @@ import 'package:lume/layers/data/mappers/merge_mapper.dart';
 import 'package:lume/layers/data/models/merge_catalog_data.dart';
 import 'package:lume/layers/data/models/merge_event_result_data.dart';
 import 'package:lume/layers/data/models/merge_player_state_data.dart';
+import 'package:lume/layers/domain/models/merge/merge_item.dart';
 import 'package:lume/layers/domain/models/merge/merge_player_state.dart';
 
 void main() {
@@ -202,6 +203,47 @@ void main() {
 
       expect(result.saved, isTrue);
       expect(result.newDiscoveryItemIds, ['item-1']);
+    });
+
+    test('maps a spawned item and the energy left', () {
+      final result = MergeEventResultMapper.toDomain(
+        MergeEventResultData.fromJson({
+          'spawned': true,
+          'item': {'item_id': 'i1', 'chain': 'europe', 'level': 1},
+          'energy': 9,
+        }),
+      );
+
+      expect(result.spawned, isTrue);
+      expect(result.spawnedItem, const MergeItem(chainId: 'europe', level: 1));
+      expect(result.energy, 9);
+      expect(result.rejectionReason, isNull);
+    });
+
+    test('maps a rejected spawn', () {
+      final result = MergeEventResultMapper.toDomain(
+        MergeEventResultData.fromJson({
+          'spawned': false,
+          'reason': 'no_energy',
+          'energy': 0,
+        }),
+      );
+
+      expect(result.spawned, isFalse);
+      expect(result.spawnedItem, isNull);
+      expect(result.rejectionReason, 'no_energy');
+      expect(result.energy, 0);
+    });
+
+    test('drops a spawned item with a level out of range', () {
+      final result = MergeEventResultMapper.toDomain(
+        MergeEventResultData.fromJson({
+          'spawned': true,
+          'item': {'item_id': 'i1', 'chain': 'europe', 'level': 9},
+        }),
+      );
+
+      expect(result.spawnedItem, isNull);
     });
 
     test('defaults to not saved with no discoveries', () {
