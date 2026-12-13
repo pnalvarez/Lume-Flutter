@@ -239,6 +239,22 @@ def ensure_external_group(client: AscClient, app_id: str, name: str) -> str:
     return created["data"]["id"]
 
 
+def group_has_build(client: AscClient, group_id: str, build_id: str) -> bool:
+    """Whether the beta group lists the build. App Store Connect answers 400
+    when `filter[id]` is sent to this endpoint, so read the group's builds page
+    by page and look for the id."""
+    path = f"/betaGroups/{group_id}/builds"
+    params = {"limit": "200"}
+    while path:
+        body = client.request("GET", path, params=params) or {}
+        if any(b["id"] == build_id for b in body.get("data") or []):
+            return True
+        # `links.next` is a full URL that already carries the query.
+        path = (body.get("links") or {}).get("next")
+        params = None
+    return False
+
+
 def add_build_to_group(client: AscClient, group_id: str, build_id: str) -> None:
     status, body = client.request_status(
         "POST",
@@ -252,13 +268,7 @@ def add_build_to_group(client: AscClient, group_id: str, build_id: str) -> None:
         print(f"Adding to the group answered 409: {body}")
     # App Store Connect only allows CREATE and DELETE on a build's `betaGroups`
     # relationship (GET answers 403), so read the membership from the group.
-    builds = client.request(
-        "GET",
-        f"/betaGroups/{group_id}/builds",
-        params={"filter[id]": build_id, "limit": "10"},
-    )
-    member_ids = {b["id"] for b in (builds or {}).get("data") or []}
-    if build_id not in member_ids:
+    if not group_has_build(client, group_id, build_id):
         raise AscError(
             f"The build is not in beta group {group_id} after adding it "
             f"(status {status}): {body}"
