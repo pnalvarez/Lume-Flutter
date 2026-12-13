@@ -52,6 +52,8 @@ class MergePage extends StatelessWidget {
                   bloc.add(MergeItemDropped(from: from, to: to)),
               onRechargePressed: () =>
                   context.router.push(const MergeRechargeRoute()),
+              onAlbumPressed: () =>
+                  context.router.push(const MergeAlbumRoute()),
               onOrderPressed: (orderId) =>
                   bloc.add(MergeOrderDeliveryRequested(orderId)),
               onDeliveryDismissed: () =>

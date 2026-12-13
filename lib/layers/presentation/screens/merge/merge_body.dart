@@ -11,6 +11,7 @@ import 'package:lume_design_system/atoms/motion/motion.dart';
 import 'package:lume_design_system/atoms/spacing/spacings.dart';
 import 'package:lume_design_system/atoms/typography/typography.dart' as typ;
 import 'package:lume_design_system/molecules/buttons/lume_button.dart';
+import 'package:lume_design_system/molecules/buttons/lume_icon_button.dart';
 import 'package:lume_design_system/molecules/loaders/shimmer_box.dart';
 import 'package:lume_design_system/organisms/navigation/page_header.dart';
 
@@ -26,6 +27,7 @@ class MergeBody extends StatelessWidget {
     required this.onBack,
     this.onRetry,
     this.onRechargePressed,
+    this.onAlbumPressed,
     this.onOrderPressed,
     this.onSpawn,
     this.onDeliveryDismissed,
@@ -41,6 +43,9 @@ class MergeBody extends StatelessWidget {
 
   /// Opens the recharge checklist.
   final VoidCallback? onRechargePressed;
+
+  /// Opens the discoveries album. Null hides the entry.
+  final VoidCallback? onAlbumPressed;
 
   /// Starts the delivery of the order with this id.
   final ValueChanged<String>? onOrderPressed;
@@ -64,7 +69,17 @@ class MergeBody extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: scheme.surface,
-      appBar: PageHeader(title: mergeTitle, onBack: onBack),
+      appBar: PageHeader(
+        title: mergeTitle,
+        onBack: onBack,
+        trailing: onAlbumPressed == null
+            ? null
+            : LumeIconButton(
+                icon: Icons.collections_bookmark_rounded,
+                tooltip: mergeAlbumEntry,
+                onPressed: onAlbumPressed,
+              ),
+      ),
       body: SafeArea(
         child: Stack(
           children: [

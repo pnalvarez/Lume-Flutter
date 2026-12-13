@@ -100,3 +100,16 @@ const String mergeRechargeMinigame = 'Jogar um minigame';
 const String mergeRechargeDailyChallenge = 'Completar o desafio do dia';
 String mergeRechargeProgress(int energy, int max) => '$energy de $max';
 String mergeRechargeReward(int amount) => '+$amount';
+
+// Discoveries album.
+const String mergeAlbumTitle = 'Álbum de descobertas';
+const String mergeAlbumEntry = 'Abrir álbum';
+const String mergeAlbumSummaryLabel = 'Descobertas';
+String mergeAlbumProgress(int found, int total) => '$found/$total';
+const String mergeAlbumNotFound = 'Ainda não encontrado';
+const String mergeAlbumEmpty = 'Nenhuma coleção disponível ainda.';
+const String mergeAlbumItemClose = 'Fechar';
+const String mergeAlbumCollectionRenaissance = 'Renascimento';
+const String mergeAlbumCollectionImpressionism = 'Impressionismo';
+const String mergeAlbumCollectionEurope = 'Europa';
+const String mergeAlbumCollectionAmericas = 'Américas';

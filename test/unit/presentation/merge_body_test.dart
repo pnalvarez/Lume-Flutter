@@ -168,4 +168,29 @@ void main() {
     await tester.tap(find.text(mergeRetry));
     expect(retried, 1);
   });
+
+  testWidgets('the album entry shows in the header and reports the tap', (
+    tester,
+  ) async {
+    var opened = 0;
+    await tester.pumpWidget(
+      _host(
+        MergeBody(
+          state: _ready(),
+          onBack: () {},
+          onAlbumPressed: () => opened++,
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip(mergeAlbumEntry));
+
+    expect(opened, 1);
+  });
+
+  testWidgets('without an album callback the entry is hidden', (tester) async {
+    await tester.pumpWidget(_host(MergeBody(state: _ready(), onBack: () {})));
+
+    expect(find.byTooltip(mergeAlbumEntry), findsNothing);
+  });
 }
