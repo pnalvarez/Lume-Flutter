@@ -48,6 +48,15 @@ const String mergeDeliveryReactionLine =
 const String mergeDeliveryCuriosityTitle = 'Você sabia?';
 const String mergeDeliveryCoinsLabel = 'Moedas recebidas';
 const String mergeDeliveryContinue = 'Continuar';
+
+// Board feedback.
+const String mergeFeedbackBoardFull =
+    'Tabuleiro cheio. Junte peças para abrir espaço.';
+const String mergeFeedbackNoEnergy = 'Sem energia. Recarregue para continuar.';
+const String mergeFeedbackGeneratorLocked =
+    'Este gerador ainda está bloqueado.';
+const String mergeFeedbackSpawnFailed =
+    'Não foi possível criar a peça. Tente de novo.';
 // Recharge checklist screen.
 const String mergeRechargeTitle = 'Recarregar energia';
 const String mergeRechargeLuminho = 'Luminho';

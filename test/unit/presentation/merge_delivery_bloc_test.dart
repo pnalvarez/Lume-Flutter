@@ -19,6 +19,7 @@ import 'package:lume/layers/presentation/screens/merge/merge_event.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_state.dart';
 
 import '../../helpers/fake_analytics.dart';
+import '../../helpers/fake_merge_board_use_cases.dart';
 
 const _catalog = MergeCatalog(
   items: [
@@ -159,6 +160,9 @@ void main() {
     _GetCatalog(),
     watch,
     MergeAnalytics(FakeAnalytics()),
+    FakeSpawnMergeItem([const MergeEventResult(saved: true)]),
+    FakeMergeItems(),
+    FakeSaveMergeBoard(),
     deliver,
   );
 

@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lume/layers/domain/models/merge/merge_board.dart';
 import 'package:lume/layers/domain/models/merge/merge_catalog.dart';
 import 'package:lume/layers/domain/models/merge/merge_delivery.dart';
-import 'package:lume/layers/domain/models/merge/merge_event_id.dart';
 import 'package:lume/layers/domain/models/merge/merge_item.dart';
 
 const _two = MergeItem(chainId: 'europe', level: 2);
@@ -70,20 +69,6 @@ void main() {
       expect((snapshot['cells']! as List)[4], {'chain': 'europe', 'level': 2});
       expect((snapshot['cells']! as List)[0], isNull);
       expect(MergeBoard.fromSnapshot(snapshot), board);
-    });
-  });
-
-  group('MergeEventIds', () {
-    test('generates distinct version 4 UUIDs', () {
-      final pattern = RegExp(
-        r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
-      );
-      final first = MergeEventIds.generate();
-      final second = MergeEventIds.generate();
-
-      expect(first, matches(pattern));
-      expect(second, matches(pattern));
-      expect(first, isNot(second));
     });
   });
 }

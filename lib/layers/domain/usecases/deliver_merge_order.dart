@@ -40,7 +40,7 @@ class DeliverMergeOrder implements IDeliverMergeOrder {
           for (final item in items) {'chain': item.chain, 'level': item.level},
         ],
       },
-      eventId: MergeEventIds.generate(),
+      eventId: newMergeEventId(),
     );
     if (!result.delivered) return result;
 
@@ -48,7 +48,7 @@ class DeliverMergeOrder implements IDeliverMergeOrder {
       await _repository.emitEvent(
         type: MergeEventTypes.boardSaved,
         payload: {'board': MergeDelivery.snapshotOf(boardAfter)},
-        eventId: MergeEventIds.generate(),
+        eventId: newMergeEventId(),
       );
     } on Object {
       // The delivery already stands; the next board save carries the change.

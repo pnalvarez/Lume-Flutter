@@ -3,6 +3,7 @@ import 'package:lume/layers/data/models/merge_event_result_data.dart';
 import 'package:lume/layers/data/models/merge_player_state_data.dart';
 import 'package:lume/layers/domain/models/merge/merge_catalog.dart';
 import 'package:lume/layers/domain/models/merge/merge_event_result.dart';
+import 'package:lume/layers/domain/models/merge/merge_item.dart';
 import 'package:lume/layers/domain/models/merge/merge_player_state.dart';
 
 abstract final class MergeCatalogMapper {
@@ -112,6 +113,20 @@ abstract final class MergeEventResultMapper {
       coinsAwarded: data.coinsAwarded,
       coins: data.coins,
       newOrderIds: List.unmodifiable(data.newOrderIds),
+      spawned: data.spawned,
+      spawnedItem: _spawnedItem(data.item),
+      rejectionReason: data.reason,
+      energy: data.energy,
     );
+  }
+
+  /// A spawned item outside the valid levels is dropped instead of thrown, so
+  /// a bad answer reads as a failed spawn.
+  static MergeItem? _spawnedItem(MergeSpawnedItemData? data) {
+    if (data == null || data.chain.isEmpty) return null;
+    if (data.level < MergeItem.minLevel || data.level > MergeItem.maxLevel) {
+      return null;
+    }
+    return MergeItem(chainId: data.chain, level: data.level);
   }
 }

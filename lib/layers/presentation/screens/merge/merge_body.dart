@@ -7,6 +7,7 @@ import 'package:lume/layers/presentation/screens/merge/widgets/merge_generator_d
 import 'package:lume/layers/presentation/screens/merge/widgets/merge_hud.dart';
 import 'package:lume/layers/presentation/screens/merge/widgets/merge_order_strip.dart';
 import 'package:lume_design_system/atoms/merge/merge_tokens.dart';
+import 'package:lume_design_system/atoms/motion/motion.dart';
 import 'package:lume_design_system/atoms/spacing/spacings.dart';
 import 'package:lume_design_system/atoms/typography/typography.dart' as typ;
 import 'package:lume_design_system/molecules/buttons/lume_button.dart';
@@ -28,6 +29,8 @@ class MergeBody extends StatelessWidget {
     this.onOrderPressed,
     this.onSpawn,
     this.onDeliveryDismissed,
+    this.onCellTap,
+    this.onDrop,
   });
 
   final MergeState state;
@@ -48,6 +51,12 @@ class MergeBody extends StatelessWidget {
   /// Closes the delivery notice (a refused or failed delivery).
   final VoidCallback? onDeliveryDismissed;
 
+  /// A board cell was tapped.
+  final ValueChanged<int>? onCellTap;
+
+  /// A dragged item was dropped on a cell: `(from, to)`.
+  final void Function(int from, int to)? onDrop;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -65,6 +74,8 @@ class MergeBody extends StatelessWidget {
                 onRechargePressed: onRechargePressed,
                 onOrderPressed: state.canDeliver ? onOrderPressed : null,
                 onSpawn: onSpawn,
+                onCellTap: onCellTap,
+                onDrop: onDrop,
               ),
               MergeStatus.error => _Failure(
                 title: mergeLoadError,
@@ -101,12 +112,16 @@ class _Ready extends StatelessWidget {
     required this.onRechargePressed,
     required this.onOrderPressed,
     required this.onSpawn,
+    required this.onCellTap,
+    required this.onDrop,
   });
 
   final MergeState state;
   final VoidCallback? onRechargePressed;
   final ValueChanged<String>? onOrderPressed;
   final ValueChanged<MergeGeneratorKind>? onSpawn;
+  final ValueChanged<int>? onCellTap;
+  final void Function(int from, int to)? onDrop;
 
   @override
   Widget build(BuildContext context) {
@@ -133,9 +148,14 @@ class _Ready extends StatelessWidget {
                 board: state.board,
                 fullLabel: mergeBoardFull,
                 semanticLabelOf: state.itemLabel,
+                selectedIndex: state.selectedIndex,
+                mergeReadyIndexes: state.mergeReadyIndexes,
+                onCellTap: onCellTap,
+                onDrop: onDrop,
               ),
             ),
           ),
+          _FeedbackBanner(message: state.feedbackMessage),
           const SizedBox(height: AppSpacings.m),
           MergeGeneratorDock(
             slots: state.generatorSlots,
@@ -144,6 +164,41 @@ class _Ready extends StatelessWidget {
             onSpawn: onSpawn,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The message about the last tap on the board. It grows in and out.
+class _FeedbackBanner extends StatelessWidget {
+  const _FeedbackBanner({required this.message});
+
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = message;
+
+    return AnimatedSize(
+      duration: AppMotion.normal,
+      alignment: Alignment.topCenter,
+      child: AnimatedSwitcher(
+        duration: AppMotion.normal,
+        child: text == null
+            ? const SizedBox(width: double.infinity)
+            : Padding(
+                key: ValueKey(text),
+                padding: const EdgeInsets.only(top: AppSpacings.s),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    text,
+                    textAlign: TextAlign.center,
+                    style: typ.labelM.copyWith(color: scheme.tertiary),
+                  ),
+                ),
+              ),
       ),
     );
   }

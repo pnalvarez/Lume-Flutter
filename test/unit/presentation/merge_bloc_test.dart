@@ -17,6 +17,7 @@ import 'package:lume/layers/presentation/screens/merge/merge_event.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_state.dart';
 
 import '../../helpers/fake_analytics.dart';
+import '../../helpers/fake_merge_board_use_cases.dart';
 
 MergePlayerState _player({int energy = 10, int coins = 0}) => MergePlayerState(
   boardSnapshot: const {},
@@ -95,6 +96,9 @@ void main() {
     getCatalog,
     watch,
     MergeAnalytics(analytics),
+    FakeSpawnMergeItem([const MergeEventResult(saved: true)]),
+    FakeMergeItems(),
+    FakeSaveMergeBoard(),
     _NoDeliver(),
   );
 
