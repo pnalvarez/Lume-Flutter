@@ -30,9 +30,8 @@ class MergePage extends StatelessWidget {
               onBack: () => context.router.maybePop(),
               onRetry: () =>
                   context.read<MergeBloc>().add(const MergeRetried()),
-              onSpawn: (generator) => context.read<MergeBloc>().add(
-                MergeSpawnRequested(generator),
-              ),
+              onSpawn: (generator) =>
+                  context.read<MergeBloc>().add(MergeSpawnRequested(generator)),
               onCellTap: (index) =>
                   context.read<MergeBloc>().add(MergeCellTapped(index)),
               onDrop: (from, to) => context.read<MergeBloc>().add(
