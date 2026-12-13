@@ -53,6 +53,12 @@ const String mergeMuseumUnlockWingPainting = 'Nova ala: Pintura';
 const String mergeMuseumUnlockWingHistory = 'Nova ala: História';
 const String mergeMuseumUnlockHallGrand = 'Novo salão: Grande Salão';
 
+// New discovery modal.
+const String mergeDiscoveryBanner = 'Nova descoberta!';
+const String mergeDiscoveryCuriosityLabel = 'Curiosidade';
+const String mergeDiscoveryLearnMore = 'Quer saber mais?';
+const String mergeDiscoveryClose = 'Continuar';
+
 // Board feedback.
 const String mergeFeedbackBoardFull =
     'Tabuleiro cheio. Junte peças para abrir espaço.';
