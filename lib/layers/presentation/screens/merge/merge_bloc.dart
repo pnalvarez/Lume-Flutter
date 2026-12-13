@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:lume/core/analytics/merge_analytics.dart';
 import 'package:lume/core/errors/api_exception.dart';
+import 'package:lume/layers/domain/models/merge/merge_player_state.dart';
+import 'package:lume/layers/domain/usecases/deliver_merge_order.dart';
 import 'package:lume/layers/domain/models/merge/merge_board.dart';
 import 'package:lume/layers/domain/models/merge/merge_engine.dart';
 import 'package:lume/layers/domain/usecases/get_merge_catalog.dart';
@@ -12,6 +14,7 @@ import 'package:lume/layers/domain/usecases/merge_items.dart';
 import 'package:lume/layers/domain/usecases/save_merge_board.dart';
 import 'package:lume/layers/domain/usecases/spawn_merge_item.dart';
 import 'package:lume/layers/domain/usecases/watch_merge_state.dart';
+import 'package:lume/layers/presentation/screens/merge/merge_delivery_state.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_event.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_state.dart';
 
@@ -25,6 +28,7 @@ final class MergeBloc extends Bloc<MergeEvent, MergeState> {
     this._spawnItem,
     this._mergeItems,
     this._saveBoard,
+    this._deliverOrder,
   ) : super(const MergeState()) {
     on<MergeStarted>(_onOpened);
     on<MergeRetried>(_onLoad);
@@ -36,6 +40,8 @@ final class MergeBloc extends Bloc<MergeEvent, MergeState> {
     on<MergeItemDropped>(_onItemDropped);
     on<MergeBoardSaveDue>(_onSaveDue);
     on<MergeFeedbackExpired>(_onFeedbackExpired);
+    on<MergeOrderDeliveryRequested>(_onDeliveryRequested);
+    on<MergeDeliveryDismissed>(_onDeliveryDismissed);
   }
 
   /// Pause after the last move before the board is saved.
@@ -51,6 +57,7 @@ final class MergeBloc extends Bloc<MergeEvent, MergeState> {
   final ISpawnMergeItem _spawnItem;
   final IMergeItems _mergeItems;
   final ISaveMergeBoard _saveBoard;
+  final IDeliverMergeOrder _deliverOrder;
 
   Timer? _saveTimer;
   Timer? _feedbackTimer;
@@ -91,6 +98,102 @@ final class MergeBloc extends Bloc<MergeEvent, MergeState> {
       onData: (player) => state.copyWith(player: player, energyOverride: null),
       onError: (_, _) => state,
     );
+  }
+
+  /// Delivers an order with items from the board. The server decides: it pays
+  /// the coins and issues the next order, and the state is read again so the
+  /// board, the coins and the new order come from its answer.
+  Future<void> _onDeliveryRequested(
+    MergeOrderDeliveryRequested event,
+    Emitter<MergeState> emit,
+  ) async {
+    if (!state.canDeliver) return;
+    final plan = state.deliveryPlanFor(event.orderId);
+    if (plan == null) {
+      emit(
+        state.copyWith(
+          delivery: MergeDeliveryState(
+            status: MergeDeliveryStatus.missingItems,
+            orderId: event.orderId,
+          ),
+        ),
+      );
+      return;
+    }
+
+    emit(
+      state.copyWith(
+        delivery: MergeDeliveryState(
+          status: MergeDeliveryStatus.delivering,
+          orderId: event.orderId,
+        ),
+      ),
+    );
+
+    MergeDeliveryStatus failure;
+    try {
+      final result = await _deliverOrder(
+        orderId: event.orderId,
+        items: plan.order.requiredItems,
+        boardAfter: plan.boardAfter,
+      );
+      if (result.delivered) {
+        final player = await _refreshedPlayer();
+        final catalog = state.catalog;
+        emit(
+          state.copyWith(
+            player: player,
+            localBoard: plan.boardAfter,
+            delivery: MergeDeliveryState(
+              status: MergeDeliveryStatus.delivered,
+              orderId: event.orderId,
+              reaction: catalog == null
+                  ? null
+                  : MergeDeliveryReaction.from(
+                      order: plan.order,
+                      catalog: catalog,
+                      coinsAwarded: result.coinsAwarded,
+                    ),
+            ),
+          ),
+        );
+        return;
+      }
+      failure = MergeDeliveryStatus.rejected;
+    } on ApiHttpException {
+      failure = MergeDeliveryStatus.rejected;
+    } on Object {
+      failure = MergeDeliveryStatus.failed;
+    }
+
+    // A refused order may be gone or already delivered: show the true state.
+    final player = failure == MergeDeliveryStatus.rejected
+        ? await _refreshedPlayer()
+        : null;
+    emit(
+      state.copyWith(
+        player: player,
+        delivery: MergeDeliveryState(status: failure, orderId: event.orderId),
+      ),
+    );
+  }
+
+  void _onDeliveryDismissed(
+    MergeDeliveryDismissed event,
+    Emitter<MergeState> emit,
+  ) {
+    if (state.delivery.isBusy) return;
+    emit(state.copyWith(delivery: const MergeDeliveryState()));
+  }
+
+  /// The player's state from the server, or null when it cannot be read; the
+  /// realtime watch then brings it in later.
+  Future<MergePlayerState?> _refreshedPlayer() async {
+    try {
+      return await _getState();
+    } on Object {
+      return null;
+    }
   }
 
   /// Queues the modal of each item once; an item already queued (waiting or
