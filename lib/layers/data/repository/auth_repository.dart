@@ -11,12 +11,7 @@ import 'package:lume/layers/domain/repository/auth_repository.dart';
 
 @Injectable(as: IAuthRepository)
 final class AuthRepository implements IAuthRepository {
-  AuthRepository(
-    this._dataSource,
-    this._session,
-    this._config,
-    this._storage,
-  );
+  AuthRepository(this._dataSource, this._session, this._config, this._storage);
 
   final IAuthDataSource _dataSource;
   final IAuthSessionProvider _session;
