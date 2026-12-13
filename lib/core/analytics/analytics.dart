@@ -168,6 +168,9 @@ abstract final class AnalyticsEvents {
 
   /// Fired when the Settings daily teaser toggle changes.
   static const pushSettingChanged = 'push_setting_changed';
+
+  /// Fired when the Merge new discovery modal is shown to the player.
+  static const mergeDiscoveryOpened = 'merge_discovery_opened';
 }
 
 /// Shared Analytics parameter keys (no PII).
@@ -191,6 +194,9 @@ abstract final class AnalyticsParams {
   static const record = 'record';
   static const arcadeEnabled = 'arcade_enabled';
   static const questionType = 'question_type';
+  static const itemId = 'item_id';
+  static const chain = 'chain';
+  static const level = 'level';
 
   /// `1` / `0` (Firebase Analytics params are String or num only).
   static const isCorrect = 'is_correct';

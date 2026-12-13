@@ -7,6 +7,7 @@ import 'package:lume/layers/domain/models/merge/merge_engine.dart';
 import 'package:lume/layers/domain/models/merge/merge_item.dart';
 import 'package:lume/layers/domain/models/merge/merge_player_state.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_delivery_state.dart';
+import 'package:lume/layers/presentation/screens/merge/widgets/merge_discovery_dialog.dart';
 import 'package:lume/layers/presentation/screens/merge/widgets/merge_generator_dock.dart';
 import 'package:lume/layers/presentation/screens/merge/widgets/merge_order_card.dart';
 
@@ -38,6 +39,7 @@ final class MergeState {
     this.player,
     this.catalog,
     this.delivery = const MergeDeliveryState(),
+    this.discoveryQueue = const [],
     this.localBoard,
     this.selectedIndex,
     this.feedback,
@@ -55,6 +57,10 @@ final class MergeState {
 
   /// The order delivery under way, or its outcome.
   final MergeDeliveryState delivery;
+
+  /// Ids of the catalog items whose new discovery modal is waiting, first
+  /// one on screen.
+  final List<String> discoveryQueue;
 
   /// The board as the player left it on this screen, ahead of the saved one.
   /// Null until the first move; then it wins over the saved snapshot.
@@ -225,6 +231,27 @@ final class MergeState {
     );
   }
 
+  /// The discovery the modal shows now, or null when none is waiting or the
+  /// catalog does not know the item.
+  MergeDiscoveryUi? get currentDiscovery {
+    final data = catalog;
+    if (data == null || discoveryQueue.isEmpty) return null;
+    final item = data.itemById(discoveryQueue.first);
+    if (item == null) return null;
+    final image = item.detailImageRef;
+    return MergeDiscoveryUi(
+      itemId: item.id,
+      chain: item.chain,
+      level: item.level,
+      name: item.name,
+      creatorOrPeriod: item.creatorOrPeriod,
+      curiosity: item.curiosity,
+      detailImageUrl: image != null && image.startsWith('http') ? image : null,
+      trailId: item.trailId,
+      submoduleId: item.submoduleId,
+    );
+  }
+
   /// A copy with the given fields replaced. [selectedIndex], [feedback] and
   /// [energyOverride] can be set to null to clear them.
   MergeState copyWith({
@@ -232,6 +259,7 @@ final class MergeState {
     MergePlayerState? player,
     MergeCatalog? catalog,
     MergeDeliveryState? delivery,
+    List<String>? discoveryQueue,
     MergeBoard? localBoard,
     Object? selectedIndex = _keep,
     Object? feedback = _keep,
@@ -243,6 +271,7 @@ final class MergeState {
       player: player ?? this.player,
       catalog: catalog ?? this.catalog,
       delivery: delivery ?? this.delivery,
+      discoveryQueue: discoveryQueue ?? this.discoveryQueue,
       localBoard: localBoard ?? this.localBoard,
       selectedIndex: identical(selectedIndex, _keep)
           ? this.selectedIndex
@@ -268,7 +297,8 @@ final class MergeState {
       other.feedback == feedback &&
       other.energyOverride == energyOverride &&
       other.spawning == spawning &&
-      other.delivery == delivery;
+      other.delivery == delivery &&
+      listEquals(other.discoveryQueue, discoveryQueue);
 
   @override
   int get hashCode => Object.hash(
@@ -281,5 +311,6 @@ final class MergeState {
     energyOverride,
     spawning,
     delivery,
+    Object.hashAll(discoveryQueue),
   );
 }

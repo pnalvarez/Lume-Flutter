@@ -49,6 +49,12 @@ const String mergeDeliveryCuriosityTitle = 'Você sabia?';
 const String mergeDeliveryCoinsLabel = 'Moedas recebidas';
 const String mergeDeliveryContinue = 'Continuar';
 
+// New discovery modal.
+const String mergeDiscoveryBanner = 'Nova descoberta!';
+const String mergeDiscoveryCuriosityLabel = 'Curiosidade';
+const String mergeDiscoveryLearnMore = 'Quer saber mais?';
+const String mergeDiscoveryClose = 'Continuar';
+
 // Board feedback.
 const String mergeFeedbackBoardFull =
     'Tabuleiro cheio. Junte peças para abrir espaço.';
