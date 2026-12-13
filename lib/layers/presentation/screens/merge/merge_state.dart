@@ -55,6 +55,7 @@ final class MergeState {
 
   /// The order delivery under way, or its outcome.
   final MergeDeliveryState delivery;
+
   /// The board as the player left it on this screen, ahead of the saved one.
   /// Null until the first move; then it wins over the saved snapshot.
   final MergeBoard? localBoard;
