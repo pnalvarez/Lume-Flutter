@@ -55,6 +55,11 @@ class AppRouter extends RootStackRouter {
       guards: [authGuard, mergeGuard],
     ),
     AutoRoute(
+      page: MergeMuseumRoute.page,
+      path: '/merge/museum',
+      guards: [authGuard, mergeGuard],
+    ),
+    AutoRoute(
       page: MergeRechargeRoute.page,
       path: '/merge/recharge',
       guards: [authGuard, mergeGuard],
