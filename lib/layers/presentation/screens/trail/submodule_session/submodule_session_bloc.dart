@@ -144,8 +144,7 @@ final class SubmoduleSessionBloc
         correctCount: 0,
         clearPairScores: true,
         clearError: true,
-        stage: SubmoduleSessionStage.preview,
-        status: SubmoduleSessionStatus.ready,
+        goBackToTrail: true,
       ),
     );
   }
