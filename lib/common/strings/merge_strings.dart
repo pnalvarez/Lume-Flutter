@@ -34,6 +34,25 @@ const String mergeOfflineMessage =
     'O Lume Merge precisa de internet. Conecte-se e tente de novo.';
 const String mergeRetry = 'Tentar de novo';
 
+// Museum screen.
+const String mergeMuseumTitle = 'Museu';
+const String mergeMuseumLevelLabel = 'Nível do museu';
+String mergeMuseumLevelOf(int stage, int total) => 'Estágio $stage de $total';
+const String mergeMuseumStageReached = 'Desbloqueado';
+const String mergeMuseumStageNext = 'Próximo estágio';
+const String mergeMuseumStageLocked = 'Bloqueado';
+const String mergeMuseumUnlocksTitle = 'Libera';
+const String mergeMuseumUnlockAction = 'Desbloquear estágio';
+String mergeMuseumMissingCoins(int coins) => 'Faltam $coins moedas';
+const String mergeMuseumComplete = 'Museu completo';
+const String mergeMuseumUnlockError =
+    'Não foi possível desbloquear o estágio. Tente de novo.';
+const String mergeMuseumUnlockGeneratorEasel = 'Gerador: Cavalete';
+const String mergeMuseumUnlockGeneratorGlobe = 'Segundo gerador: Globo';
+const String mergeMuseumUnlockWingPainting = 'Nova ala: Pintura';
+const String mergeMuseumUnlockWingHistory = 'Nova ala: História';
+const String mergeMuseumUnlockHallGrand = 'Novo salão: Grande Salão';
+
 // New discovery modal.
 const String mergeDiscoveryBanner = 'Nova descoberta!';
 const String mergeDiscoveryCuriosityLabel = 'Curiosidade';

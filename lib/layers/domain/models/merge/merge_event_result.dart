@@ -7,6 +7,9 @@ abstract final class MergeEventTypes {
   /// The board snapshot after a move. Payload: `{"board": snapshot}`.
   static const boardSaved = 'board_saved';
 
+  /// Buys a museum stage with coins. Payload: `{"stage": 2..5}`.
+  static const stageUnlockRequested = 'stage_unlock_requested';
+
   /// A generator tap. Payload: `{"generator": "easel" | "globe"}`.
   static const spawnRequested = 'spawn_requested';
 }
