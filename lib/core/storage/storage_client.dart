@@ -12,6 +12,9 @@ abstract interface class IStorageClient {
   Future<bool> containsKey(String key);
 
   Future<void> clear();
+
+  /// Deletes every entry whose key starts with [prefix].
+  Future<void> deleteByPrefix(String prefix);
 }
 
 @LazySingleton(as: IStorageClient)
@@ -46,5 +49,13 @@ final class StorageClient implements IStorageClient {
   @override
   Future<void> clear() async {
     await _preferences.clear();
+  }
+
+  @override
+  Future<void> deleteByPrefix(String prefix) async {
+    final keys = _preferences.getKeys().where((key) => key.startsWith(prefix));
+    for (final key in keys.toList()) {
+      await _preferences.remove(key);
+    }
   }
 }

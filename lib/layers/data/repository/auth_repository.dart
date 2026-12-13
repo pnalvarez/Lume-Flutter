@@ -1,6 +1,8 @@
 import 'package:injectable/injectable.dart';
 import 'package:lume/core/auth/auth_session_provider.dart';
 import 'package:lume/core/config/app_config.dart';
+import 'package:lume/core/storage/cache_keys.dart';
+import 'package:lume/core/storage/storage_client.dart';
 import 'package:lume/layers/data/datasource/auth_data_source.dart';
 import 'package:lume/layers/data/mappers/auth_mapper.dart';
 import 'package:lume/layers/domain/models/auth/auth_session.dart';
@@ -9,11 +11,17 @@ import 'package:lume/layers/domain/repository/auth_repository.dart';
 
 @Injectable(as: IAuthRepository)
 final class AuthRepository implements IAuthRepository {
-  AuthRepository(this._dataSource, this._session, this._config);
+  AuthRepository(
+    this._dataSource,
+    this._session,
+    this._config,
+    this._storage,
+  );
 
   final IAuthDataSource _dataSource;
   final IAuthSessionProvider _session;
   final AppConfig _config;
+  final IStorageClient _storage;
 
   @override
   AuthSession? get currentSession {
@@ -80,7 +88,12 @@ final class AuthRepository implements IAuthRepository {
   }
 
   @override
-  Future<void> signOut() => _dataSource.signOut();
+  Future<void> signOut() async {
+    await _dataSource.signOut();
+    // Cached payloads belong to the user who just left. Device-level prefs
+    // (onboarding, push prompt) use [PrefsKeys] and are kept.
+    await _storage.deleteByPrefix(CacheKeys.prefix);
+  }
 
   @override
   Future<void> resendConfirmationEmail({required String email}) {
