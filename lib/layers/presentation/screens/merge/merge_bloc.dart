@@ -28,6 +28,9 @@ final class MergeBloc extends Bloc<MergeEvent, MergeState> {
   ) : super(const MergeState()) {
     on<MergeStarted>(_onOpened);
     on<MergeRetried>(_onLoad);
+    on<MergeDiscoveriesFound>(_onDiscoveriesFound);
+    on<MergeDiscoveryShown>(_onDiscoveryShown);
+    on<MergeDiscoveryDismissed>(_onDiscoveryDismissed);
     on<MergeSpawnRequested>(_onSpawnRequested);
     on<MergeCellTapped>(_onCellTapped);
     on<MergeItemDropped>(_onItemDropped);
@@ -63,6 +66,10 @@ final class MergeBloc extends Bloc<MergeEvent, MergeState> {
     return _onLoad(event, emit);
   }
 
+  /// Items whose modal was already queued in this session, so a dismissed item
+  /// is not shown again if the same id is found twice.
+  final Set<String> _queuedDiscoveryIds = {};
+
   /// Loads the state and the catalog, then follows the player's row so energy
   /// earned elsewhere (learning, regeneration) shows up without a call from
   /// the app. A failed refresh after the first load keeps the last state.
@@ -84,6 +91,38 @@ final class MergeBloc extends Bloc<MergeEvent, MergeState> {
       onData: (player) => state.copyWith(player: player, energyOverride: null),
       onError: (_, _) => state,
     );
+  }
+
+  /// Queues the modal of each item once; an item already queued (waiting or
+  /// dismissed) or missing from the catalog is skipped.
+  void _onDiscoveriesFound(
+    MergeDiscoveriesFound event,
+    Emitter<MergeState> emit,
+  ) {
+    final catalog = state.catalog;
+    if (catalog == null) return;
+    final queue = [...state.discoveryQueue];
+    for (final id in event.itemIds) {
+      if (catalog.itemById(id) != null && _queuedDiscoveryIds.add(id)) {
+        queue.add(id);
+      }
+    }
+    if (queue.length == state.discoveryQueue.length) return;
+    emit(state.copyWith(discoveryQueue: queue));
+  }
+
+  void _onDiscoveryShown(MergeDiscoveryShown event, Emitter<MergeState> emit) {
+    final discovery = state.currentDiscovery;
+    if (discovery == null) return;
+    _analytics.discoveryOpened(itemId: discovery.itemId);
+  }
+
+  void _onDiscoveryDismissed(
+    MergeDiscoveryDismissed event,
+    Emitter<MergeState> emit,
+  ) {
+    if (state.discoveryQueue.isEmpty) return;
+    emit(state.copyWith(discoveryQueue: state.discoveryQueue.sublist(1)));
   }
 
   /// Spends energy on the server and places the item it returns in the first
