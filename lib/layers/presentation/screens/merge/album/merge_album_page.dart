@@ -40,10 +40,7 @@ class MergeAlbumPage extends StatelessWidget {
 
   /// Shows the item view; "Want to know more?" opens the related trail or
   /// submodule. Any dismissal closes the view in the bloc.
-  Future<void> _presentItem(
-    BuildContext context,
-    MergeAlbumState state,
-  ) async {
+  Future<void> _presentItem(BuildContext context, MergeAlbumState state) async {
     final item = state.openedItem;
     if (item == null) return;
     final bloc = context.read<MergeAlbumBloc>();

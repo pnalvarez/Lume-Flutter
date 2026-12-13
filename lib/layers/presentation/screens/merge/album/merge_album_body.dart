@@ -152,9 +152,7 @@ class _CollectionCard extends StatelessWidget {
         color: scheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(AppRadius.m),
         border: Border.all(
-          color: collection.isComplete
-              ? scheme.primary
-              : scheme.outlineVariant,
+          color: collection.isComplete ? scheme.primary : scheme.outlineVariant,
         ),
       ),
       child: Column(

@@ -72,11 +72,7 @@ Widget mergeAlbumBodyLoading(BuildContext context) {
   type: MergeAlbumBody,
 )
 Widget mergeAlbumBodyNothingFound(BuildContext context) {
-  return MergeAlbumBody(
-    state: _ready({}),
-    onBack: _noop,
-    onItemTap: _noopItem,
-  );
+  return MergeAlbumBody(state: _ready({}), onBack: _noop, onItemTap: _noopItem);
 }
 
 @widgetbook.UseCase(

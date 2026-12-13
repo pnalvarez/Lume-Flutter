@@ -189,9 +189,7 @@ void main() {
   });
 
   testWidgets('without an album callback the entry is hidden', (tester) async {
-    await tester.pumpWidget(
-      _host(MergeBody(state: _ready(), onBack: () {})),
-    );
+    await tester.pumpWidget(_host(MergeBody(state: _ready(), onBack: () {})));
 
     expect(find.byTooltip(mergeAlbumEntry), findsNothing);
   });
