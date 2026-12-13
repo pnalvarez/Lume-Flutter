@@ -52,6 +52,15 @@ const String mergeMuseumUnlockGeneratorGlobe = 'Segundo gerador: Globo';
 const String mergeMuseumUnlockWingPainting = 'Nova ala: Pintura';
 const String mergeMuseumUnlockWingHistory = 'Nova ala: História';
 const String mergeMuseumUnlockHallGrand = 'Novo salão: Grande Salão';
+
+// Board feedback.
+const String mergeFeedbackBoardFull =
+    'Tabuleiro cheio. Junte peças para abrir espaço.';
+const String mergeFeedbackNoEnergy = 'Sem energia. Recarregue para continuar.';
+const String mergeFeedbackGeneratorLocked =
+    'Este gerador ainda está bloqueado.';
+const String mergeFeedbackSpawnFailed =
+    'Não foi possível criar a peça. Tente de novo.';
 // Recharge checklist screen.
 const String mergeRechargeTitle = 'Recarregar energia';
 const String mergeRechargeLuminho = 'Luminho';

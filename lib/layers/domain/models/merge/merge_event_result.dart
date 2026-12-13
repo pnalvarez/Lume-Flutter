@@ -1,3 +1,5 @@
+import 'package:lume/layers/domain/models/merge/merge_item.dart';
+
 /// Event types the app may emit through `merge_emit_event`.
 abstract final class MergeEventTypes {
   const MergeEventTypes._();
@@ -7,6 +9,9 @@ abstract final class MergeEventTypes {
 
   /// Buys a museum stage with coins. Payload: `{"stage": 2..5}`.
   static const stageUnlockRequested = 'stage_unlock_requested';
+
+  /// A generator tap. Payload: `{"generator": "easel" | "globe"}`.
+  static const spawnRequested = 'spawn_requested';
 }
 
 /// What the backend handler answered for an emitted event. A repeated event id
@@ -15,6 +20,10 @@ class MergeEventResult {
   const MergeEventResult({
     required this.saved,
     this.newDiscoveryItemIds = const [],
+    this.spawned = false,
+    this.spawnedItem,
+    this.rejectionReason,
+    this.energy,
   });
 
   /// Whether the handler stored the event's effect.
@@ -22,4 +31,17 @@ class MergeEventResult {
 
   /// Catalog item ids discovered for the first time by this event.
   final List<String> newDiscoveryItemIds;
+
+  /// For `spawn_requested`: whether the server spent energy and returned an
+  /// item.
+  final bool spawned;
+
+  /// For `spawn_requested`: the level-1 item to place, when [spawned].
+  final MergeItem? spawnedItem;
+
+  /// For a rejected `spawn_requested`: `no_energy` or `generator_locked`.
+  final String? rejectionReason;
+
+  /// Energy left after the event, when the handler reports it.
+  final int? energy;
 }
