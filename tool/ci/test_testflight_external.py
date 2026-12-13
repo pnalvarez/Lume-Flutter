@@ -78,6 +78,12 @@ class FakeClient:
             # Apple answers 403 here: only CREATE and DELETE are allowed.
             raise t.AscError("ASC GET /builds/b1/betaGroups failed (403)")
         if path.startswith("/betaGroups/") and path.endswith("/builds") and method == "GET":
+            if "filter[id]" in (kwargs.get("params") or {}):
+                # What App Store Connect does: this endpoint has no id filter.
+                raise t.AscError(
+                    "ASC GET /betaGroups/g/builds failed (400): "
+                    "The parameter 'filter[id]' can not be used with this request"
+                )
             group_id = path.split("/")[2]
             return 200, {"data": [{"id": "b1"}] if group_id in self.member_of else []}
         if path == "/builds/b1/buildBetaDetail":
@@ -90,6 +96,18 @@ class FakeClient:
                 return self.submit_status, {"errors": ["conflict"]} if self.submit_status == 409 else None
             raise t.AscError("submit failed")
         raise AssertionError(f"unexpected {method} {path}")
+
+
+class PagedGroupClient:
+    """A beta group whose builds come in pages linked by `links.next`."""
+
+    def __init__(self, pages):
+        self.pages = pages
+        self.calls = []
+
+    def request(self, method, path, **kwargs):
+        self.calls.append((method, path, kwargs.get("params")))
+        return self.pages[path]
 
 
 def run(client, groups=("External",)):
@@ -177,6 +195,38 @@ class TestFlightExternalTest(unittest.TestCase):
 
     def test_group_conflict_is_fine_when_the_build_is_a_member(self):
         run(FakeClient(group_post_status=409, member_of=("g-new",)))
+
+    def test_membership_is_read_without_an_id_filter(self):
+        client = FakeClient()
+        run(client)  # the fake raises like Apple if `filter[id]` is sent
+        self.assertTrue(client.called("GET", "/betaGroups/g-new/builds"))
+
+    def test_finds_a_build_on_a_later_page(self):
+        next_url = "https://api.appstoreconnect.apple.com/v1/betaGroups/g1/builds?cursor=2"
+        client = PagedGroupClient(
+            {
+                "/betaGroups/g1/builds": {"data": [{"id": "b0"}], "links": {"next": next_url}},
+                next_url: {"data": [{"id": "b1"}], "links": {}},
+            }
+        )
+        self.assertTrue(t.group_has_build(client, "g1", "b1"))
+        # Only the first request carries the query; the next link already has it.
+        self.assertEqual(client.calls[0][2], {"limit": "200"})
+        self.assertIsNone(client.calls[1][2])
+
+    def test_reports_a_build_missing_from_every_page(self):
+        next_url = "https://api.appstoreconnect.apple.com/v1/betaGroups/g1/builds?cursor=2"
+        client = PagedGroupClient(
+            {
+                "/betaGroups/g1/builds": {"data": [{"id": "b0"}], "links": {"next": next_url}},
+                next_url: {"data": [{"id": "b9"}]},
+            }
+        )
+        self.assertFalse(t.group_has_build(client, "g1", "b1"))
+
+    def test_an_empty_group_has_no_build(self):
+        client = PagedGroupClient({"/betaGroups/g1/builds": None})
+        self.assertFalse(t.group_has_build(client, "g1", "b1"))
 
     def test_group_conflict_fails_when_the_build_is_not_a_member(self):
         with self.assertRaises(t.AscError):
