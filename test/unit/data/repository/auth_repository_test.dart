@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lume/core/auth/auth_session.dart';
 import 'package:lume/core/config/app_config.dart';
+import 'package:lume/core/storage/cache_keys.dart';
+import 'package:lume/core/storage/in_memory_storage_client.dart';
+import 'package:lume/core/storage/prefs_keys.dart';
 import 'package:lume/layers/data/datasource/auth_data_source.dart';
 import 'package:lume/layers/data/repository/auth_repository.dart';
 import 'package:lume/layers/domain/models/auth/auth_session.dart';
@@ -14,6 +17,7 @@ class _FakeAuthDataSource implements IAuthDataSource {
   AuthSessionSnapshot? currentSession;
 
   var signOutCount = 0;
+  Object? signOutError;
   AuthSignUpSnapshot? nextSignUp;
   AuthSessionSnapshot? nextSignIn;
   String? lastEmailRedirectTo;
@@ -42,6 +46,8 @@ class _FakeAuthDataSource implements IAuthDataSource {
 
   @override
   Future<void> signOut() async {
+    final error = signOutError;
+    if (error != null) throw error;
     signOutCount += 1;
     currentSession = null;
   }
@@ -81,12 +87,14 @@ void main() {
 
   late _FakeAuthDataSource dataSource;
   late FakeAuthSessionProvider session;
+  late InMemoryStorageClient storage;
   late AuthRepository sut;
 
   setUp(() {
     dataSource = _FakeAuthDataSource();
     session = FakeAuthSessionProvider(session: snapshot);
-    sut = AuthRepository(dataSource, session, config);
+    storage = InMemoryStorageClient();
+    sut = AuthRepository(dataSource, session, config, storage);
   });
 
   test('currentSession maps the provider snapshot to domain', () {
@@ -153,6 +161,51 @@ void main() {
     expect(session.isPasswordRecovery, isFalse);
     expect(domain.isPasswordRecovery, isFalse);
     expect(domain.user.id, 'user-1');
+  });
+
+  test('signOut clears cached data but keeps device-level prefs', () async {
+    await storage.write(CacheKeys.profile, '{"id":"user-1"}');
+    await storage.write(CacheKeys.submoduleGames(7), '[]');
+    await storage.write(PrefsKeys.onboardingSeen, '1');
+    await storage.write(PrefsKeys.pushPromptShown, '1');
+
+    await sut.signOut();
+
+    expect(dataSource.signOutCount, 1);
+    expect(await storage.containsKey(CacheKeys.profile), isFalse);
+    expect(await storage.containsKey(CacheKeys.submoduleGames(7)), isFalse);
+    expect(await storage.read(PrefsKeys.onboardingSeen), '1');
+    expect(await storage.read(PrefsKeys.pushPromptShown), '1');
+  });
+
+  test('another user never sees the previous user cache', () async {
+    await storage.write(CacheKeys.profile, '{"id":"user-1"}');
+    await storage.write(CacheKeys.hubGames, '[1]');
+    await sut.signOut();
+
+    const other = AuthSessionSnapshot(
+      accessToken: 'jwt-2',
+      userId: 'user-2',
+      email: 'grace@example.com',
+      isEmailConfirmed: true,
+    );
+    dataSource
+      ..nextSignIn = other
+      ..currentSession = other;
+    session.session = other;
+    await sut.signIn(email: 'grace@example.com', password: 'secret1');
+
+    expect(await storage.read(CacheKeys.profile), isNull);
+    expect(await storage.read(CacheKeys.hubGames), isNull);
+  });
+
+  test('signOut keeps the cache when the auth service fails', () async {
+    await storage.write(CacheKeys.profile, '{"id":"user-1"}');
+    dataSource.signOutError = Exception('offline');
+
+    await expectLater(sut.signOut(), throwsException);
+
+    expect(await storage.containsKey(CacheKeys.profile), isTrue);
   });
 }
 

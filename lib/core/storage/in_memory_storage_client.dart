@@ -11,6 +11,11 @@ final class InMemoryStorageClient implements IStorageClient {
   Future<void> clear() async => _values.clear();
 
   @override
+  Future<void> deleteByPrefix(String prefix) async {
+    _values.removeWhere((key, _) => key.startsWith(prefix));
+  }
+
+  @override
   Future<void> delete(String key) async => _values.remove(key);
 
   @override

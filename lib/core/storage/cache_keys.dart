@@ -1,5 +1,10 @@
 /// Stable cache keys for data-source payloads.
+///
+/// Every key starts with [prefix] so the whole user-scoped cache can be wiped
+/// on sign-out without touching device-level [PrefsKeys].
 abstract final class CacheKeys {
+  static const prefix = 'cache:';
+
   static const profile = 'cache:profile';
   static const categoryPreferences = 'cache:category_preferences';
   static const trailBootstrap = 'cache:trail_bootstrap';
