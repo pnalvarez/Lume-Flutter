@@ -8,6 +8,7 @@ import 'package:lume/layers/domain/models/merge/merge_catalog.dart';
 import 'package:lume/layers/domain/models/merge/merge_event_result.dart';
 import 'package:lume/layers/domain/models/merge/merge_item.dart';
 import 'package:lume/layers/domain/models/merge/merge_player_state.dart';
+import 'package:lume/layers/domain/usecases/deliver_merge_order.dart';
 import 'package:lume/layers/domain/usecases/get_merge_catalog.dart';
 import 'package:lume/layers/domain/usecases/get_merge_state.dart';
 import 'package:lume/layers/domain/usecases/watch_merge_state.dart';
@@ -80,6 +81,15 @@ Future<void> _settle() async {
   }
 }
 
+class _NoDeliver implements IDeliverMergeOrder {
+  @override
+  Future<MergeEventResult> call({
+    required String orderId,
+    required List<MergeItemRef> items,
+    required MergeBoard boardAfter,
+  }) async => const MergeEventResult(saved: false);
+}
+
 void main() {
   late _Watch watch;
   late FakeSpawnMergeItem spawn;
@@ -102,6 +112,7 @@ void main() {
       spawn,
       FakeMergeItems(),
       save,
+      _NoDeliver(),
     );
     addTearDown(bloc.close);
     bloc.add(const MergeStarted());

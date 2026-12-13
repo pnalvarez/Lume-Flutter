@@ -7,6 +7,7 @@ import 'package:lume/layers/presentation/screens/merge/merge_bloc.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_body.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_event.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_state.dart';
+import 'package:lume/layers/presentation/screens/merge/widgets/merge_delivery_dialog.dart';
 import 'package:lume/layers/presentation/screens/merge/widgets/merge_discovery_dialog.dart';
 
 @RoutePage()
@@ -17,30 +18,46 @@ class MergePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => getIt<MergeBloc>()..add(const MergeStarted()),
-      child: BlocListener<MergeBloc, MergeState>(
-        listenWhen: (previous, current) =>
-            previous.currentDiscovery?.itemId !=
-                current.currentDiscovery?.itemId &&
-            current.currentDiscovery != null,
-        listener: (context, state) => _presentDiscovery(context, state),
+      child: MultiBlocListener(
+        listeners: [
+          BlocListener<MergeBloc, MergeState>(
+            listenWhen: (previous, current) =>
+                !previous.delivery.isDelivered && current.delivery.isDelivered,
+            listener: (context, state) {
+              final bloc = context.read<MergeBloc>();
+              showMergeDeliveryDialog(
+                context,
+                state.delivery.reaction!,
+              ).then((_) => bloc.add(const MergeDeliveryDismissed()));
+            },
+          ),
+          BlocListener<MergeBloc, MergeState>(
+            listenWhen: (previous, current) =>
+                previous.currentDiscovery?.itemId !=
+                    current.currentDiscovery?.itemId &&
+                current.currentDiscovery != null,
+            listener: (context, state) => _presentDiscovery(context, state),
+          ),
+        ],
         child: BlocBuilder<MergeBloc, MergeState>(
           builder: (context, state) {
+            final bloc = context.read<MergeBloc>();
             return MergeBody(
               state: state,
               onBack: () => context.router.maybePop(),
-              onRetry: () =>
-                  context.read<MergeBloc>().add(const MergeRetried()),
-              onSpawn: (generator) =>
-                  context.read<MergeBloc>().add(MergeSpawnRequested(generator)),
-              onCellTap: (index) =>
-                  context.read<MergeBloc>().add(MergeCellTapped(index)),
-              onDrop: (from, to) => context.read<MergeBloc>().add(
-                MergeItemDropped(from: from, to: to),
-              ),
+              onRetry: () => bloc.add(const MergeRetried()),
+              onSpawn: (generator) => bloc.add(MergeSpawnRequested(generator)),
+              onCellTap: (index) => bloc.add(MergeCellTapped(index)),
+              onDrop: (from, to) =>
+                  bloc.add(MergeItemDropped(from: from, to: to)),
               onRechargePressed: () =>
                   context.router.push(const MergeRechargeRoute()),
               onAlbumPressed: () =>
                   context.router.push(const MergeAlbumRoute()),
+              onOrderPressed: (orderId) =>
+                  bloc.add(MergeOrderDeliveryRequested(orderId)),
+              onDeliveryDismissed: () =>
+                  bloc.add(const MergeDeliveryDismissed()),
             );
           },
         ),

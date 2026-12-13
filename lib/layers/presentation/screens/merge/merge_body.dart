@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lume/common/strings/merge_strings.dart';
 import 'package:lume/layers/presentation/screens/merge/merge_state.dart';
 import 'package:lume/layers/presentation/screens/merge/widgets/merge_board_grid.dart';
+import 'package:lume/layers/presentation/screens/merge/widgets/merge_delivery_notice.dart';
 import 'package:lume/layers/presentation/screens/merge/widgets/merge_generator_dock.dart';
 import 'package:lume/layers/presentation/screens/merge/widgets/merge_hud.dart';
 import 'package:lume/layers/presentation/screens/merge/widgets/merge_order_strip.dart';
@@ -29,6 +30,7 @@ class MergeBody extends StatelessWidget {
     this.onAlbumPressed,
     this.onOrderPressed,
     this.onSpawn,
+    this.onDeliveryDismissed,
     this.onCellTap,
     this.onDrop,
   });
@@ -51,6 +53,9 @@ class MergeBody extends StatelessWidget {
   /// A generator was tapped.
   final ValueChanged<MergeGeneratorKind>? onSpawn;
 
+  /// Closes the delivery notice (a refused or failed delivery).
+  final VoidCallback? onDeliveryDismissed;
+
   /// A board cell was tapped.
   final ValueChanged<int>? onCellTap;
 
@@ -60,6 +65,7 @@ class MergeBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final notice = state.delivery.notice;
 
     return Scaffold(
       backgroundColor: scheme.surface,
@@ -75,26 +81,41 @@ class MergeBody extends StatelessWidget {
               ),
       ),
       body: SafeArea(
-        child: switch (state.status) {
-          _ when state.isReady => _Ready(
-            state: state,
-            onRechargePressed: onRechargePressed,
-            onOrderPressed: onOrderPressed,
-            onSpawn: onSpawn,
-            onCellTap: onCellTap,
-            onDrop: onDrop,
-          ),
-          MergeStatus.error => _Failure(
-            title: mergeLoadError,
-            onRetry: onRetry,
-          ),
-          MergeStatus.offline => _Failure(
-            title: mergeOfflineTitle,
-            message: mergeOfflineMessage,
-            onRetry: onRetry,
-          ),
-          _ => const _Loading(),
-        },
+        child: Stack(
+          children: [
+            switch (state.status) {
+              _ when state.isReady => _Ready(
+                state: state,
+                onRechargePressed: onRechargePressed,
+                onOrderPressed: state.canDeliver ? onOrderPressed : null,
+                onSpawn: onSpawn,
+                onCellTap: onCellTap,
+                onDrop: onDrop,
+              ),
+              MergeStatus.error => _Failure(
+                title: mergeLoadError,
+                onRetry: onRetry,
+              ),
+              MergeStatus.offline => _Failure(
+                title: mergeOfflineTitle,
+                message: mergeOfflineMessage,
+                onRetry: onRetry,
+              ),
+              _ => const _Loading(),
+            },
+            if (notice != null)
+              Positioned(
+                left: AppSpacings.l,
+                right: AppSpacings.l,
+                bottom: AppSpacings.l,
+                child: MergeDeliveryNotice(
+                  message: notice,
+                  problem: state.delivery.isProblem,
+                  onDismiss: onDeliveryDismissed,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

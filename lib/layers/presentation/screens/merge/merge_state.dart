@@ -2,9 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:lume/common/strings/merge_strings.dart';
 import 'package:lume/layers/domain/models/merge/merge_board.dart';
 import 'package:lume/layers/domain/models/merge/merge_catalog.dart';
+import 'package:lume/layers/domain/models/merge/merge_delivery.dart';
 import 'package:lume/layers/domain/models/merge/merge_engine.dart';
 import 'package:lume/layers/domain/models/merge/merge_item.dart';
 import 'package:lume/layers/domain/models/merge/merge_player_state.dart';
+import 'package:lume/layers/presentation/screens/merge/merge_delivery_state.dart';
 import 'package:lume/layers/presentation/screens/merge/widgets/merge_discovery_dialog.dart';
 import 'package:lume/layers/presentation/screens/merge/widgets/merge_generator_dock.dart';
 import 'package:lume/layers/presentation/screens/merge/widgets/merge_order_card.dart';
@@ -36,6 +38,7 @@ final class MergeState {
     this.status = MergeStatus.loading,
     this.player,
     this.catalog,
+    this.delivery = const MergeDeliveryState(),
     this.discoveryQueue = const [],
     this.localBoard,
     this.selectedIndex,
@@ -51,6 +54,9 @@ final class MergeState {
 
   /// Orders and items. Null until the first load succeeds.
   final MergeCatalog? catalog;
+
+  /// The order delivery under way, or its outcome.
+  final MergeDeliveryState delivery;
 
   /// Ids of the catalog items whose new discovery modal is waiting, first
   /// one on screen.
@@ -167,6 +173,27 @@ final class MergeState {
     return cards;
   }
 
+  /// Whether an order can be started now: the screen is ready and no other
+  /// delivery is under way.
+  bool get canDeliver => isReady && !delivery.isBusy;
+
+  /// What delivering [orderId] takes from the board, or null when the order is
+  /// not open, the catalog does not know it or the board lacks an item.
+  MergeDeliveryPlan? deliveryPlanFor(String orderId) {
+    final current = player;
+    final data = catalog;
+    if (current == null || data == null) return null;
+    final open = current.orders.any(
+      (o) => o.orderId == orderId && o.status == MergeOrderStatus.active,
+    );
+    if (!open) return null;
+    final order = _orderById(data, orderId);
+    if (order == null) return null;
+    final after = MergeDelivery.takeItems(board, order.requiredItems);
+    if (after == null) return null;
+    return MergeDeliveryPlan(order: order, boardAfter: after);
+  }
+
   static MergeCatalogOrder? _orderById(MergeCatalog data, String id) {
     for (final order in data.orders) {
       if (order.id == id) return order;
@@ -231,6 +258,7 @@ final class MergeState {
     MergeStatus? status,
     MergePlayerState? player,
     MergeCatalog? catalog,
+    MergeDeliveryState? delivery,
     List<String>? discoveryQueue,
     MergeBoard? localBoard,
     Object? selectedIndex = _keep,
@@ -242,6 +270,7 @@ final class MergeState {
       status: status ?? this.status,
       player: player ?? this.player,
       catalog: catalog ?? this.catalog,
+      delivery: delivery ?? this.delivery,
       discoveryQueue: discoveryQueue ?? this.discoveryQueue,
       localBoard: localBoard ?? this.localBoard,
       selectedIndex: identical(selectedIndex, _keep)
@@ -268,6 +297,7 @@ final class MergeState {
       other.feedback == feedback &&
       other.energyOverride == energyOverride &&
       other.spawning == spawning &&
+      other.delivery == delivery &&
       listEquals(other.discoveryQueue, discoveryQueue);
 
   @override
@@ -280,6 +310,7 @@ final class MergeState {
     feedback,
     energyOverride,
     spawning,
+    delivery,
     Object.hashAll(discoveryQueue),
   );
 }
