@@ -301,7 +301,7 @@ void main() {
     );
 
     blocTest<SubmoduleSessionBloc, SubmoduleSessionState>(
-      'games cancelled discards memory without saving',
+      'games cancelled discards memory and returns to the trail',
       build: buildBloc,
       act: (bloc) async {
         bloc.add(const SubmoduleSessionStarted(trailId: 1, submoduleId: 1));
@@ -313,7 +313,7 @@ void main() {
       verify: (bloc) {
         expect(save.calls, isEmpty);
         expect(bloc.state.pairScores, isEmpty);
-        expect(bloc.state.stage, SubmoduleSessionStage.preview);
+        expect(bloc.state.goBackToTrail, isTrue);
         expect(
           analytics.parametersFor(AnalyticsEvents.submoduleSessionAbandoned),
           {
